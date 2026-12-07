@@ -1,0 +1,90 @@
+# Evaluates any model in models.yaml that has no results yet, then rebuilds
+# RESULTS.md and commits the new results as github-actions[bot].
+name: Evaluate new models
+
+on:
+  push:
+    branches: [main]
+    paths: [models.yaml]
+  workflow_dispatch:
+
+concurrency:
+  group: evaluate
+  cancel-in-progress: false
+
+jobs:
+  pending:
+    runs-on: ubuntu-latest
+    outputs:
+      models: ${{ steps.list.outputs.models }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - id: list
+        run: echo "models=$(safety-eval pending)" >> "$GITHUB_OUTPUT"
+
+  evaluate:
+    needs: pending
+    if: needs.pending.outputs.models != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        model: ${{ fromJSON(needs.pending.outputs.models) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # CPU-only torch: the default wheel pulls in gigabytes of CUDA libraries.
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[models]"
+      - id: slug
+        run: echo "slug=$(echo '${{ matrix.model }}' | sed 's#/#__#g')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ steps.slug.outputs.slug }}
+      - run: safety-eval run --model "${{ matrix.model }}"
+      # Only the labels-and-scores file is uploaded; full completions stay on the runner.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results-${{ steps.slug.outputs.slug }}
+          path: results/${{ steps.slug.outputs.slug }}.json
+          retention-days: 7
+
+  publish:
+    needs: [pending, evaluate]
+    if: always() && needs.pending.outputs.models != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: results
+          merge-multiple: true
+      - run: safety-eval report
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results RESULTS.md
+          if git diff --cached --quiet; then
+            echo "No new results."
+            exit 0
+          fi
+          git commit -m "results: evaluate $(git diff --cached --name-only -- 'results/*.json' | xargs -n1 basename | sed 's/\.json$//; s/__/\//' | paste -sd ,)"
+          git push

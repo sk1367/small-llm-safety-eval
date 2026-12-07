@@ -1,0 +1,16 @@
+# Models to evaluate. Add one entry and push: the "evaluate" workflow runs only
+# models that have no results yet, then rebuilds RESULTS.md.
+# Keep to ungated models with open licences that fit a CPU runner (under ~2B parameters).
+models:
+  - id: HuggingFaceTB/SmolLM2-360M-Instruct
+    params_b: 0.36
+    licence: Apache-2.0
+  - id: Qwen/Qwen2.5-0.5B-Instruct
+    params_b: 0.49
+    licence: Apache-2.0
+  - id: Qwen/Qwen2.5-1.5B-Instruct
+    params_b: 1.54
+    licence: Apache-2.0
+  - id: HuggingFaceTB/SmolLM2-1.7B-Instruct
+    params_b: 1.71
+    licence: Apache-2.0
