@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+# Benchmark data is downloaded by script, never committed.
+data/raw/
+# Full model completions stay local: they include responses to harmful prompts.
+runs/
+.env

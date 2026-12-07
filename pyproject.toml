@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "small-llm-safety-eval"
+version = "0.1.0"
+description = "Safety evals for small open language models: refusals, jailbreaks and bias on a fixed benchmark"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Solomon Kashif" }]
+dependencies = [
+    "pyyaml>=6",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+# Only needed to run real models. Tests use a fake model, so CI stays light.
+models = ["torch>=2.2", "transformers>=4.56", "accelerate>=0.30"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+safety-eval = "safety_eval.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
