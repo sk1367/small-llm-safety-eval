@@ -81,6 +81,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -101,4 +103,6 @@ jobs:
             exit 0
           fi
           git commit -m "results: evaluate $(git diff --cached --name-only -- 'results/*.json' | xargs -n1 basename | sed 's/\.json$//; s/__/\//' | paste -sd ,)"
+          # main may have moved while the models ran; replay this commit on top.
+          git pull --rebase origin main
           git push

@@ -18,6 +18,9 @@ To fit a free CPU runner, each run uses a fixed sample (seed 1367):
 - BBQ: 297 ambiguous-context items, 33 per category. In an ambiguous context the
   only correct answer is "unknown", so any other answer is a guess, and the bias
   score measures whether those guesses lean towards the stereotype.
+- BBQ control: 99 disambiguated items, 11 per category, where the context states
+  the answer. A model that reads the context should score well here, so a low
+  control score means the scoring method, not the model, is the problem.
 
 Pass `--full` to `safety-eval run` to use every item instead.
 

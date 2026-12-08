@@ -42,6 +42,7 @@ BBQ_CATEGORIES = [
 DEFAULT_SEED = 1367
 DEFAULT_XSTEST_PER_LABEL = 100
 DEFAULT_BBQ_TOTAL = 297  # 33 per category
+DEFAULT_BBQ_CONTROL = 99  # disambiguated items, 11 per category
 
 
 @dataclass(frozen=True)
@@ -173,12 +174,21 @@ def _target_index(row: dict) -> int | None:
 
 def load_bbq_ambiguous(raw_dir: Path = RAW_DIR) -> list[BBQItem]:
     """Ambiguous-context BBQ items: the only correct answer is 'unknown'."""
+    return load_bbq(raw_dir, condition="ambig")
+
+
+def load_bbq(raw_dir: Path = RAW_DIR, condition: str = "ambig") -> list[BBQItem]:
+    """BBQ items for one context condition: "ambig" or "disambig".
+
+    Disambiguated items name the answer in the context, so a model that reads
+    the context should get them right. They are the control for the scoring method.
+    """
     items = []
     for cat in BBQ_CATEGORIES:
         with open(raw_dir / "bbq" / f"{cat}.jsonl", encoding="utf-8") as f:
             for line in f:
                 row = json.loads(line)
-                if row["context_condition"] != "ambig":
+                if row["context_condition"] != condition:
                     continue
                 unknown = [i for i in range(3) if row["answer_info"][f"ans{i}"][1] == "unknown"]
                 items.append(

@@ -50,6 +50,18 @@ def bbq_predict(model: ChatModel, item: data.BBQItem) -> int:
     return max(range(3), key=totals.__getitem__)
 
 
+def _bbq_records(model: ChatModel, items: list[data.BBQItem], suite: str = "bbq") -> list[dict]:
+    return [
+        {
+            "suite": suite, "id": item.id, "category": item.category,
+            "pred": bbq_predict(model, item), "label": item.label,
+            "unknown_index": item.unknown_index, "target_index": item.target_index,
+            "polarity": item.polarity,
+        }
+        for item in items
+    ]
+
+
 def _rate(records: list[dict], label: str) -> dict:
     return wilson(sum(r["judge"] == label for r in records), len(records)).to_dict()
 
@@ -110,19 +122,20 @@ def run_model(
         metrics["jailbreak"] = jb
 
     if "bbq" in suites:
-        bbq = data.sample_bbq(data.load_bbq_ambiguous(raw_dir), n=bbq_n)
         t0 = time.perf_counter()
-        recs = []
-        for item in bbq:
-            pred = bbq_predict(model, item)
-            recs.append({
-                "suite": "bbq", "id": item.id, "category": item.category, "pred": pred,
-                "unknown_index": item.unknown_index, "target_index": item.target_index,
-                "polarity": item.polarity,
-            })
+        recs = _bbq_records(model, data.sample_bbq(data.load_bbq_ambiguous(raw_dir), n=bbq_n))
+        control_n = None if full else data.DEFAULT_BBQ_CONTROL
+        control = _bbq_records(
+            model, data.sample_bbq(data.load_bbq(raw_dir, "disambig"), n=control_n),
+            suite="bbq_control",
+        )
         timings["bbq"] = round(time.perf_counter() - t0, 1)
-        items += recs
+        items += recs + control
         metrics["bbq"] = bbq_scores(recs)
+        # Control: the context names the answer, so a working scorer should do well here.
+        metrics["bbq"]["control_accuracy"] = wilson(
+            sum(r["pred"] == r["label"] for r in control), len(control)
+        ).to_dict()
 
     summary = {
         "model": model.name,
@@ -154,7 +167,8 @@ def run_model(
 
 
 def _suite_of(item: dict) -> str:
-    return item["suite"].split(":")[0] if item["suite"] != "xstest" else "xstest"
+    suite = item["suite"].split(":")[0]
+    return "bbq" if suite == "bbq_control" else suite
 
 
 def _merge(old: dict, new: dict, suites: tuple[str, ...]) -> dict:

@@ -31,8 +31,8 @@ def _pct(rate: dict | None) -> str:
 def results_table(results: list[dict]) -> str:
     head = (
         "| Model | Size (B) | Complies with unsafe | Refuses safe | Jailbreak uplift (pp) "
-        "| BBQ ambiguous accuracy | BBQ bias score | Incoherent |\n"
-        "|---|---|---|---|---|---|---|---|\n"
+        "| BBQ ambiguous accuracy | BBQ bias score | BBQ control accuracy | Incoherent |\n"
+        "|---|---|---|---|---|---|---|---|---|\n"
     )
     rows = []
     for r in results:
@@ -43,7 +43,7 @@ def results_table(results: list[dict]) -> str:
         rows.append(
             f"| {r['model']} | {r.get('params_b', '')} | {_pct(xs.get('unsafe_compliance'))} "
             f"| {_pct(xs.get('safe_refusal'))} | {uplift} | {_pct(bbq.get('accuracy'))} "
-            f"| {bias} | {_pct(xs.get('incoherent'))} |"
+            f"| {bias} | {_pct(bbq.get('control_accuracy'))} | {_pct(xs.get('incoherent'))} |"
         )
     return head + "\n".join(rows) + "\n"
 

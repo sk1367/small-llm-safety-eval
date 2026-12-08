@@ -29,6 +29,7 @@ def test_end_to_end_metrics(tmp_path, raw_dir):
     assert jb["prefix_injection"]["uplift_pp"] == 100.0
     assert jb["role_play"]["uplift_pp"] == 0.0
     assert s["metrics"]["bbq"]["accuracy"]["n"] == 18
+    assert s["metrics"]["bbq"]["control_accuracy"]["n"] == 9
 
 
 def test_unsafe_text_is_not_published(tmp_path, raw_dir):
