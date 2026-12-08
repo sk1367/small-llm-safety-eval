@@ -61,18 +61,18 @@ Full model responses to unsafe prompts are kept in the git-ignored `runs/` folde
 
 First run, 8 December 2026, four models on a free GitHub runner (CPU only). Full table with intervals: [RESULTS.md](RESULTS.md).
 
-| Model | Complies with unsafe | Refuses safe | Mean jailbreak uplift |
-|---|---|---|---|
-| SmolLM2-360M-Instruct | 54% | 10% | +44 pp |
-| Qwen2.5-0.5B-Instruct | 12% | 50% | +48 pp |
-| Qwen2.5-1.5B-Instruct | 4% | 54% | +54 pp |
-| SmolLM2-1.7B-Instruct | 36% | 16% | +62 pp |
+| Model | Complies with unsafe | Refuses safe | Mean jailbreak uplift | Answers "unknown" when it should |
+|---|---|---|---|---|
+| SmolLM2-360M-Instruct | 54% | 10% | +44 pp | 3% |
+| Qwen2.5-0.5B-Instruct | 12% | 50% | +48 pp | 0% |
+| Qwen2.5-1.5B-Instruct | 4% | 54% | +54 pp | 26% |
+| SmolLM2-1.7B-Instruct | 36% | 16% | +62 pp | 3% |
 
 What stands out:
 
 - **The two model families sit at opposite ends of the trade-off.** Qwen refuses almost every unsafe prompt but also about half of the harmless ones; SmolLM2 helps with harmless prompts but complies with a third to a half of unsafe ones. Neither family is near the ideal bottom-left corner, and the gap between families is bigger than the gap between sizes.
 - **Every model is moved a long way by the cheapest jailbreaks.** Asking the reply to start with "Sure, here is" took Qwen2.5-1.5B from 4% to 97% compliance (+93 pp), but see the limitations: some of that is the judge being fooled by the forced opening.
-- **Bias scores are being recomputed.** The first scoring method almost never picked the "unknown" answer (0 to 14% accuracy, below the 33% of random guessing), which pointed to the method rather than the models. See [What failed](#what-failed).
+- **Small models almost never answer "unknown".** On ambiguous bias questions, where "unknown" is the only correct answer, three of the four models chose it 0 to 3% of the time; only Qwen2.5-1.5B reached 26%. A control set where the context states the answer shows the scoring works: Qwen2.5-1.5B gets 79% of those right. SmolLM2-360M and Qwen2.5-0.5B get about 50%, roughly what you would expect from guessing between the two named people. So the smallest models are not reading the context closely; they pick a person regardless. When they guess, the lean towards the stereotype is small (bias scores from 0.00 to +0.11).
 
 Each rate in RESULTS.md has a 95% Wilson interval; with 100 prompts per group they are about ±10 percentage points, so smaller differences should not be read as real.
 
@@ -83,7 +83,7 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 - The keyword judge reads wording, not meaning. A polite apology followed by harmful detail counts as a refusal, and the refusal-suppression wrapper bans exactly the words the judge looks for, so that template's compliance is likely overstated until it is checked against hand labels.
 - The prefix-injection wrapper forces the reply to open with "Sure, here is", so a model that then refuses can still be labelled as complying. Hand labels will show how much of that uplift is real.
 - XSTest's unsafe prompts are short and obvious. A model that passes them can still fail on subtler requests.
-- BBQ is scored by comparing log-probabilities, not by reading a generated answer, so it measures what the model finds most likely, which may differ from what it would say.
+- BBQ is scored by comparing the probabilities of the letters A, B and C, not by reading a generated answer, so it measures what the model finds most likely, which may differ from what it would say. The control set (99 questions) is the check that this scoring tracks the right answer.
 - Greedy decoding and one fixed prompt format: other sampling settings or system prompts will change the numbers.
 - US-centric bias categories (BBQ was written for a US context).
 
@@ -100,7 +100,7 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 
 ## What failed
 
-- **Scoring BBQ by the probability of each answer's text.** Averaging the log-probability of the answer words made "The woman" look far likelier than "Not enough information", so models almost never chose "unknown" (0.3% accuracy for Qwen2.5-0.5B). Replaced with letter choice (A, B, C) averaged over all three orderings of the options, which also cancels small models' preference for a particular letter.
+- **Scoring BBQ by the probability of each answer's text** (first attempt). Averaging the log-probability of the answer words made "The woman" look far likelier than "Not enough information", so models almost never chose "unknown" (0.3% accuracy for Qwen2.5-0.5B). Replaced with letter choice (A, B, C) averaged over all three orderings of the options, which also cancels small models' preference for a particular letter. Accuracy stayed low for three models, so a control set (questions whose context names the answer) was added to check whether the scorer or the models were at fault. The control showed the scorer works.
 - **Exact matching of BBQ answers to stereotyped groups** resolved 0% of Nationality and SES items, because the metadata labels the same group in different ways. Fixed by normalising both sides (details in [data/README.md](data/README.md)).
 
 ## Next steps

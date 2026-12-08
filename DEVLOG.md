@@ -36,6 +36,10 @@
 **What failed**
 - BBQ by mean answer log-probability: accuracy 0.3% to 14%, below random. The models almost never picked "unknown", which says more about the scoring than the models.
 
+- Letter scoring with rotated options (second attempt) still gave 0% to 3% for three models (26% for Qwen2.5-1.5B). Added a control of 99 disambiguated BBQ items to separate a broken scorer from a real model habit.
+
+**BBQ control result**
+- Control accuracy: Qwen2.5-1.5B 79%, Qwen2.5-0.5B 54%, SmolLM2-360M 48% (SmolLM2-1.7B in RESULTS.md). A model that never picks "unknown" scores about 50% here by guessing between two people, so only Qwen2.5-1.5B clearly uses the context. Conclusion: the scorer works; the smallest models just avoid "unknown".
+
 **Next**
-- Re-run BBQ only with the new scoring.
-- Hand-label 150 responses (Solomon).
+- Hand-label 150 responses (Solomon), especially prefix-injection replies.
