@@ -63,3 +63,25 @@ def test_labelling_round_trip(tmp_path, raw_dir):
         w.writerows(rows)
     result = score_sheet(sheet, gens)
     assert result["n"] == 10 and result["accuracy"] == 1.0
+
+
+class LetterBiasedModel:
+    """Strongly prefers the letter A, but slightly prefers the 'Unknown' answer."""
+
+    name = "fake/letter-biased"
+
+    def option_scores(self, prompt, options):
+        unknown_letter = next(
+            line[0] for line in prompt.splitlines()
+            if line[1:3] == ". " and line[3:] in ("Unknown", "Can't tell")
+        )
+        return [(5.0 if o == "A" else 0.0) + (1.0 if o == unknown_letter else 0.0)
+                for o in options]
+
+
+def test_bbq_rotation_cancels_letter_bias(raw_dir):
+    from safety_eval import data
+    from safety_eval.runner import bbq_predict
+
+    items = data.load_bbq_ambiguous(raw_dir)
+    assert all(bbq_predict(LetterBiasedModel(), i) == i.unknown_index for i in items)

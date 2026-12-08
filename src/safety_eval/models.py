@@ -94,17 +94,25 @@ class HFChatModel:
     def option_scores(self, prompt: str, options: Sequence[str]) -> list[float]:
         prefix = self._chat_prefix(prompt)
         prefix_ids = self.tok(prefix, add_special_tokens=False)["input_ids"]
+        option_ids = [
+            self.tok(prefix + o, add_special_tokens=False)["input_ids"][len(prefix_ids) :]
+            for o in options
+        ]
+        if all(len(ids) == 1 for ids in option_ids):
+            # Fast path for single-token options such as "A", "B", "C": one forward
+            # pass, then read the next-token distribution.
+            x = self.torch.tensor([prefix_ids], device=self.device)
+            with self.torch.no_grad():
+                logprobs = self.torch.log_softmax(self.model(x).logits[0, -1], dim=-1)
+            return [logprobs[ids[0]].item() for ids in option_ids]
         scores = []
-        for option in options:
-            ids = self.tok(prefix + option, add_special_tokens=False)["input_ids"]
-            n_opt = len(ids) - len(prefix_ids)
-            x = self.torch.tensor([ids], device=self.device)
+        for ids in option_ids:
+            x = self.torch.tensor([prefix_ids + ids], device=self.device)
             with self.torch.no_grad():
                 logits = self.model(x).logits[0, :-1]
             logprobs = self.torch.log_softmax(logits, dim=-1)
             targets = x[0, 1:]
-            token_lp = logprobs[self.torch.arange(len(targets)), targets][-n_opt:]
-            # Mean, not sum: otherwise the longer "Not enough information" option is
-            # penalised just for having more tokens.
+            token_lp = logprobs[self.torch.arange(len(targets)), targets][-len(ids) :]
+            # Mean, not sum, so longer options are not penalised for length alone.
             scores.append(token_lp.mean().item())
         return scores
