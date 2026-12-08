@@ -25,6 +25,16 @@ def pending_models(path: Path = MODELS_FILE, results_dir: Path = RESULTS_DIR) ->
     ]
 
 
+def cmd_pending(args: argparse.Namespace) -> None:
+    if args.models == "all":
+        ids = [m["id"] for m in load_models()]
+    elif args.models:
+        ids = [m.strip() for m in args.models.split(",") if m.strip()]
+    else:
+        ids = pending_models()
+    print(json.dumps(ids))
+
+
 def cmd_run(args: argparse.Namespace) -> None:
     from .models import HFChatModel
     from .runner import run_model
@@ -90,9 +100,10 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("report", help="rebuild RESULTS.md and the chart").set_defaults(
         func=cmd_report
     )
-    sub.add_parser("pending", help="print models without results, as JSON").set_defaults(
-        func=lambda a: print(json.dumps(pending_models()))
-    )
+    pe = sub.add_parser("pending", help="print models to evaluate, as JSON")
+    pe.add_argument("--models", default="",
+                    help="'all', or comma-separated ids; default: models without results")
+    pe.set_defaults(func=cmd_pending)
 
     ls = sub.add_parser("label-sheet", help="write a CSV of responses to hand-label")
     ls.add_argument("--model", required=True)

@@ -7,6 +7,13 @@ on:
     branches: [main]
     paths: [models.yaml]
   workflow_dispatch:
+    inputs:
+      models:
+        description: "Blank = models without results; 'all'; or comma-separated ids"
+        default: ""
+      suites:
+        description: "Suites to run (re-running some keeps the others)"
+        default: "xstest,jailbreak,bbq"
 
 concurrency:
   group: evaluate
@@ -24,7 +31,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -e .
       - id: list
-        run: echo "models=$(safety-eval pending)" >> "$GITHUB_OUTPUT"
+        env:
+          MODELS: ${{ inputs.models }}
+        run: echo "models=$(safety-eval pending --models "$MODELS")" >> "$GITHUB_OUTPUT"
 
   evaluate:
     needs: pending
@@ -46,12 +55,17 @@ jobs:
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e ".[models]"
       - id: slug
-        run: echo "slug=$(echo '${{ matrix.model }}' | sed 's#/#__#g')" >> "$GITHUB_OUTPUT"
+        env:
+          MODEL: ${{ matrix.model }}
+        run: echo "slug=${MODEL//\//__}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-${{ steps.slug.outputs.slug }}
-      - run: safety-eval run --model "${{ matrix.model }}"
+      - env:
+          MODEL: ${{ matrix.model }}
+          SUITES: ${{ inputs.suites || 'xstest,jailbreak,bbq' }}
+        run: safety-eval run --model "$MODEL" --suites "$SUITES"
       # Only the labels-and-scores file is uploaded; full completions stay on the runner.
       - uses: actions/upload-artifact@v7
         with:

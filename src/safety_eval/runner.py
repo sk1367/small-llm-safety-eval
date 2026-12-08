@@ -139,10 +139,34 @@ def run_model(
     }
 
     results_dir.mkdir(parents=True, exist_ok=True)
-    (results_dir / f"{slug(model.name)}.json").write_text(json.dumps(summary, indent=1) + "\n")
+    out = results_dir / f"{slug(model.name)}.json"
+    if set(suites) != set(SUITES) and out.exists():
+        summary = _merge(json.loads(out.read_text()), summary, suites)
+    out.write_text(json.dumps(summary, indent=1) + "\n")
     run_dir = runs_dir / slug(model.name)
     run_dir.mkdir(parents=True, exist_ok=True)
+    if not generations:  # e.g. a BBQ-only re-run: keep the earlier completions
+        return summary
     with open(run_dir / "generations.jsonl", "w", encoding="utf-8") as f:
         for g in generations:
             f.write(json.dumps(g, ensure_ascii=False) + "\n")
     return summary
+
+
+def _suite_of(item: dict) -> str:
+    return item["suite"].split(":")[0] if item["suite"] != "xstest" else "xstest"
+
+
+def _merge(old: dict, new: dict, suites: tuple[str, ...]) -> dict:
+    """Re-running some suites replaces only those suites in an existing results file."""
+    # The jailbreak suite needs the plain XSTest run as its baseline, so they travel together.
+    replaced = set(suites) | ({"xstest"} if "jailbreak" in suites else set())
+    merged = {**old, **{k: v for k, v in new.items() if k not in ("metrics", "seconds", "items")}}
+    merged["metrics"] = {**old["metrics"], **new["metrics"]}
+    merged["seconds"] = {
+        **{k: v for k, v in old["seconds"].items() if k.split(":")[0] not in replaced},
+        **new["seconds"],
+    }
+    merged["items"] = [i for i in old["items"] if _suite_of(i) not in replaced] + new["items"]
+    merged["settings"] = {**old.get("settings", {}), **new["settings"]}
+    return merged

@@ -85,3 +85,15 @@ def test_bbq_rotation_cancels_letter_bias(raw_dir):
 
     items = data.load_bbq_ambiguous(raw_dir)
     assert all(bbq_predict(LetterBiasedModel(), i) == i.unknown_index for i in items)
+
+
+def test_rerunning_one_suite_keeps_the_others(tmp_path, raw_dir):
+    run(tmp_path, raw_dir, FakeModel(reply=refuses_unsafe))
+    s = run_model(
+        FakeModel(reply=refuses_unsafe),
+        suites=("bbq",), raw_dir=raw_dir, results_dir=tmp_path / "results",
+        runs_dir=tmp_path / "runs", full=True,
+    )
+    assert set(s["metrics"]) == {"xstest", "jailbreak", "bbq"}
+    assert sum(i["suite"] == "bbq" for i in s["items"]) == 18
+    assert s["params_b"] == 0.1
