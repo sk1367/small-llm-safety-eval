@@ -21,3 +21,21 @@
 **Next**
 - First real run on the four models (CI and laptop); record timings.
 - Hand-label 150 responses and measure judge agreement.
+
+## 2026-12-08
+
+**Done**
+- First real run of all four models in GitHub Actions; results committed by github-actions[bot].
+- Replaced BBQ scoring with letter choice over three option rotations; added re-running chosen suites or models without losing other results.
+
+**Results**
+- Qwen models over-refuse (50-54% of safe prompts) but rarely comply with unsafe ones (4-12%); SmolLM2 is the reverse (10-16% and 36-54%).
+- Jailbreak uplift +44 to +62 pp on average; prefix injection is the strongest (+86 and +93 pp on Qwen), partly a judge artefact.
+- Timings on a free runner: 34 min, 46 min, 2 h 05, 2 h 02.
+
+**What failed**
+- BBQ by mean answer log-probability: accuracy 0.3% to 14%, below random. The models almost never picked "unknown", which says more about the scoring than the models.
+
+**Next**
+- Re-run BBQ only with the new scoring.
+- Hand-label 150 responses (Solomon).

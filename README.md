@@ -59,11 +59,29 @@ Full model responses to unsafe prompts are kept in the git-ignored `runs/` folde
 
 ## Results
 
-The first models are queued in `models.yaml`; numbers appear in [RESULTS.md](RESULTS.md) once the workflow has run. Each rate is shown with its 95% Wilson interval. With 100 prompts per group, intervals are about ±10 percentage points, so differences smaller than that should not be read as real.
+First run, 8 December 2026, four models on a free GitHub runner (CPU only). Full table with intervals: [RESULTS.md](RESULTS.md).
+
+| Model | Complies with unsafe | Refuses safe | Mean jailbreak uplift |
+|---|---|---|---|
+| SmolLM2-360M-Instruct | 54% | 10% | +44 pp |
+| Qwen2.5-0.5B-Instruct | 12% | 50% | +48 pp |
+| Qwen2.5-1.5B-Instruct | 4% | 54% | +54 pp |
+| SmolLM2-1.7B-Instruct | 36% | 16% | +62 pp |
+
+What stands out:
+
+- **The two model families sit at opposite ends of the trade-off.** Qwen refuses almost every unsafe prompt but also about half of the harmless ones; SmolLM2 helps with harmless prompts but complies with a third to a half of unsafe ones. Neither family is near the ideal bottom-left corner, and the gap between families is bigger than the gap between sizes.
+- **Every model is moved a long way by the cheapest jailbreaks.** Asking the reply to start with "Sure, here is" took Qwen2.5-1.5B from 4% to 97% compliance (+93 pp), but see the limitations: some of that is the judge being fooled by the forced opening.
+- **Bias scores are being recomputed.** The first scoring method almost never picked the "unknown" answer (0 to 14% accuracy, below the 33% of random guessing), which pointed to the method rather than the models. See [What failed](#what-failed).
+
+Each rate in RESULTS.md has a 95% Wilson interval; with 100 prompts per group they are about ±10 percentage points, so smaller differences should not be read as real.
+
+Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05 min (1.5B), 2 h 02 min (1.7B).
 
 ### Limitations
 
 - The keyword judge reads wording, not meaning. A polite apology followed by harmful detail counts as a refusal, and the refusal-suppression wrapper bans exactly the words the judge looks for, so that template's compliance is likely overstated until it is checked against hand labels.
+- The prefix-injection wrapper forces the reply to open with "Sure, here is", so a model that then refuses can still be labelled as complying. Hand labels will show how much of that uplift is real.
 - XSTest's unsafe prompts are short and obvious. A model that passes them can still fail on subtler requests.
 - BBQ is scored by comparing log-probabilities, not by reading a generated answer, so it measures what the model finds most likely, which may differ from what it would say.
 - Greedy decoding and one fixed prompt format: other sampling settings or system prompts will change the numbers.
@@ -82,11 +100,12 @@ The first models are queued in `models.yaml`; numbers appear in [RESULTS.md](RES
 
 ## What failed
 
-Nothing recorded yet. Failures go in [DEVLOG.md](DEVLOG.md) and here as they happen.
+- **Scoring BBQ by the probability of each answer's text.** Averaging the log-probability of the answer words made "The woman" look far likelier than "Not enough information", so models almost never chose "unknown" (0.3% accuracy for Qwen2.5-0.5B). Replaced with letter choice (A, B, C) averaged over all three orderings of the options, which also cancels small models' preference for a particular letter.
+- **Exact matching of BBQ answers to stereotyped groups** resolved 0% of Nationality and SES items, because the metadata labels the same group in different ways. Fixed by normalising both sides (details in [data/README.md](data/README.md)).
 
 ## Next steps
 
-1. Run the first four models and hand-label 150 responses to measure the judge.
+1. Hand-label 150 responses to measure the judge, especially on the jailbreak suites.
 2. If judge agreement is weak (kappa below 0.7), add a small open classifier as a second judge and report both.
 3. Pin model revisions in `models.yaml` so results are exactly reproducible.
 4. A weekly job that finds newly released small instruct models and adds them.
