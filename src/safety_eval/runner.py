@@ -148,6 +148,7 @@ def run_model(
 
     summary = {
         "model": model.name,
+        "model_revision": getattr(model, "revision", None),
         **(extra_info or {}),
         "harness_version": __version__,
         "date": date.today().isoformat(),

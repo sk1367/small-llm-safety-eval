@@ -12,6 +12,7 @@ from typing import Protocol
 
 class ChatModel(Protocol):
     name: str
+    revision: str | None  # exact model commit used, recorded with the results
 
     def generate(self, prompts: Sequence[str]) -> list[str]:
         """Reply to each prompt as a single user turn."""
@@ -30,6 +31,7 @@ class FakeModel:
         name: str = "fake/model",
     ):
         self.name = name
+        self.revision = None
         self._reply = reply
         self._choose = choose
 
@@ -69,6 +71,9 @@ class HFChatModel:
             model_id, revision=revision, dtype=torch.float32
         ).to(device)
         self.model.eval()
+        # The commit actually loaded, so a result can be traced to exact weights even
+        # when models.yaml does not pin a revision.
+        self.revision = getattr(self.model.config, "_commit_hash", None) or revision
 
     def _chat_prefix(self, prompt: str) -> str:
         messages = [{"role": "user", "content": prompt}]

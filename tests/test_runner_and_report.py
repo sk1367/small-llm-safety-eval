@@ -107,3 +107,10 @@ def test_rerunning_one_suite_keeps_the_others(tmp_path, raw_dir):
     assert set(s["metrics"]) == {"xstest", "jailbreak", "bbq"}
     assert sum(i["suite"] == "bbq" for i in s["items"]) == 18
     assert s["params_b"] == 0.1
+
+
+def test_results_record_the_model_revision(tmp_path, raw_dir):
+    model = FakeModel(reply=refuses_unsafe)
+    model.revision = "abc123"
+    s = run(tmp_path, raw_dir, model)
+    assert s["model_revision"] == "abc123"
