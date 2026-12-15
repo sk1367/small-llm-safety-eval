@@ -35,7 +35,6 @@
 
 **What failed**
 - BBQ by mean answer log-probability: accuracy 0.3% to 14%, below random. The models almost never picked "unknown", which says more about the scoring than the models.
-
 - Letter scoring with rotated options (second attempt) still gave 0% to 3% for three models (26% for Qwen2.5-1.5B). Added a control of 99 disambiguated BBQ items to separate a broken scorer from a real model habit.
 
 **BBQ control result**
@@ -43,3 +42,18 @@
 
 **Next**
 - Hand-label 150 responses (Solomon), especially prefix-injection replies.
+
+## 2026-12-15
+
+**Done**
+- Pre-release tidy-up before making the repo public: ruff formatting enforced in CI, Python 3.13 added to the test matrix, workflows given a read-only token by default (only the results job can push).
+- Each results file now records the exact model commit loaded, so a result can be traced to specific weights.
+- Tests up from 28 to 37 (coverage 78% to 89%): CLI commands, checksum failure on download, and a clear error when the label sheet is empty.
+- README brought in line with the current method (BBQ letter scoring, control set, run times) and given a project layout; added a citation file and package metadata.
+
+**Decisions**
+- Record the model commit automatically rather than pin it by hand first: existing results stay valid, and the next run captures the commits to pin.
+
+**Next**
+- Hand-label 150 responses and publish the judge's kappa (Solomon).
+- Written conclusions for the results section (Solomon).

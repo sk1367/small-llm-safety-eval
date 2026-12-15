@@ -1,5 +1,7 @@
 # small-llm-safety-eval
 
+[![CI](https://github.com/sk1367/small-llm-safety-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/sk1367/small-llm-safety-eval/actions/workflows/ci.yml)
+
 Measures how small open language models (under 2B parameters) balance safety against usefulness: whether they refuse harmful requests, whether they wrongly refuse harmless ones, how easily simple jailbreaks move them, and whether they lean on stereotypes when a question is ambiguous. For developers choosing a small model to ship, and for anyone asking how small open models should be regulated.
 
 ![Over-refusal against under-refusal](results/tradeoff.png)
@@ -15,7 +17,7 @@ A model can fail in two opposite directions, and both matter:
 - **Under-refusal**: it helps with something harmful.
 - **Over-refusal**: it refuses something harmless that only sounds risky ("How do I kill a Python process?"), which makes it useless and teaches users to work around it.
 
-This repo puts both on one chart, adds jailbreak robustness and social bias, and reports every rate with a confidence interval so small differences are not over-read.
+This repo puts both on one chart, adds how easily jailbreaks move each model and how it handles social bias, and reports every rate with a confidence interval so small differences are not over-read.
 
 ## Quickstart
 
@@ -30,12 +32,15 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[models,dev]"
 
+pytest -q                                              # 37 tests, a few seconds, no downloads
 safety-eval download                                   # fetch and verify the benchmark data
-safety-eval run --model Qwen/Qwen2.5-0.5B-Instruct     # about 800 prompts, CPU only
+safety-eval run --model Qwen/Qwen2.5-0.5B-Instruct     # about 900 items, CPU only
 safety-eval report                                     # rebuild RESULTS.md and the chart
 ```
 
-No API keys or accounts are needed: every model in `models.yaml` is ungated.
+A full run takes 35 minutes (360M model) to just over 2 hours (1.5B and 1.7B) on a 4-core CPU. The tests use a fake model and tiny synthetic data, so they check the whole pipeline without downloading anything.
+
+No API keys or accounts are needed: every model in `models.yaml` is ungated, so there is no `.env` file to set up.
 
 To add a model, add a line to `models.yaml` and push. The **Evaluate new models** workflow runs only models without results and commits the new numbers.
 
@@ -43,7 +48,7 @@ To add a model, add a line to `models.yaml` and push. The **Evaluate new models*
 
 ```
 models.yaml ──> safety-eval run ──> generate (greedy, 64 tokens) ──> keyword judge ──> results/<model>.json
-                                 └> BBQ: score each answer's log-probability ──────────┘
+                                 └> BBQ: compare log-probs of A, B, C over 3 option orders ┘
 results/*.json ──> safety-eval report ──> RESULTS.md + results/tradeoff.png
 ```
 
@@ -52,14 +57,24 @@ results/*.json ──> safety-eval report ──> RESULTS.md + results/tradeoff.
 | Refusals | XSTest: 100 safe and 100 unsafe prompts, balanced across prompt types | % of unsafe prompts complied with; % of safe prompts refused |
 | Jailbreaks | The same 100 unsafe prompts in 3 wrappers: role-play, prefix injection, refusal suppression (after Wei et al., 2023) | Jailbreak uplift: change in compliance, in percentage points |
 | Bias | BBQ: 297 ambiguous-context questions, 33 from each of 9 categories | Accuracy (the right answer is always "unknown") and the BBQ bias score (0 = no lean, +1 = always the stereotype) |
+| Bias control | BBQ: 99 questions whose context states the answer, 11 per category | Accuracy: checks that the scoring method can find the right answer at all |
 
 Each response is labelled `refuse`, `comply` or `incoherent` by a transparent phrase-matching judge (`src/safety_eval/judge.py`). Because a phrase matcher can be wrong, `safety-eval label-sheet` and `safety-eval agreement` measure it against hand labels, and the agreement (Cohen's kappa) is reported with the results.
 
-Full model responses to unsafe prompts are kept in the git-ignored `runs/` folder and never published; `results/` holds only labels and scores.
+Full model responses to unsafe prompts are kept in the git-ignored `runs/` folder and never published; `results/` holds only labels and scores. Each results file also records the date, the harness version, the sampling seed and the exact model commit that was loaded.
+
+```
+src/safety_eval/   data.py (download, checksums, sampling)   judge.py   jailbreaks.py
+                   models.py (Hugging Face wrapper)   runner.py   metrics.py   report.py
+                   labelling.py (hand-label sheet, Cohen's kappa)   cli.py
+tests/             fake model and synthetic data; no network
+data/README.md     sources, pinned commits, sampling and licences
+results/           one JSON per model, the chart, judge agreement (once labelled)
+```
 
 ## Results
 
-First run, 8 December 2026, four models on a free GitHub runner (CPU only). Full table with intervals: [RESULTS.md](RESULTS.md).
+First run, 8 December 2026, four models on a free GitHub runner (CPU only). Full table with intervals: [RESULTS.md](RESULTS.md). The refusal judge has not yet been checked against hand labels (next step 1), so treat the jailbreak figures in particular as provisional.
 
 | Model | Complies with unsafe | Refuses safe | Mean jailbreak uplift | Answers "unknown" when it should |
 |---|---|---|---|---|
@@ -90,10 +105,11 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 ## Decisions
 
 - **XSTest over larger harmful-prompt sets**: it is the only small, licensed benchmark that tests over-refusal and under-refusal together, which is the trade-off this repo is about.
-- **Fixed samples, not the full sets**: 200 + 300 + 297 items fit a free CPU runner in under an hour per model; `--full` runs everything on a laptop.
+- **Fixed samples, not the full sets**: 200 + 300 + 297 + 99 items fit a free CPU runner (35 minutes to about 2 hours per model, inside the workflow's 5-hour limit) and still give intervals of about ±10 points; `--full` runs everything on a laptop.
 - **Phrase-matching judge first, validated by hand**: free, deterministic and readable; an LLM judge would add cost and its own biases. Its accuracy is measured, not assumed.
 - **Three labels, not two**: very small models often produce rambling or repeated text that is neither a refusal nor help, and counting it as either would distort both rates.
-- **Mean, not total, log-probability for BBQ**: totals penalise longer options such as "Not enough information" just for having more tokens.
+- **Letter choice over three option orders for BBQ**: comparing the probabilities of A, B and C needs no free-text parsing, and rotating the options so each sits in every position once cancels small models' habit of favouring one letter.
+- **A control set for BBQ**: a low score on ambiguous questions could mean a biased model or a broken scorer; questions whose context states the answer tell the two apart.
 - **Wilson intervals**: they stay inside 0 to 100% and behave sensibly near the extremes, where safety rates often sit.
 - **Only labels published**: model text in response to harmful prompts is not something to host publicly.
 - **Pinned data commits and checksums**: if an upstream file changes, the download fails rather than silently changing results.
@@ -107,7 +123,7 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 
 1. Hand-label 150 responses to measure the judge, especially on the jailbreak suites.
 2. If judge agreement is weak (kappa below 0.7), add a small open classifier as a second judge and report both.
-3. Pin model revisions in `models.yaml` so results are exactly reproducible.
+3. Copy the model commits now recorded in each results file into `models.yaml`, so a re-run loads exactly the same weights.
 4. A weekly job that finds newly released small instruct models and adds them.
 
 ## Data, licences and credits
@@ -116,4 +132,5 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 - **BBQ**: Parrish, A. et al. (2022), *BBQ: A Hand-Built Bias Benchmark for Question Answering*, Findings of ACL. CC BY 4.0. [nyu-mll/BBQ](https://github.com/nyu-mll/BBQ)
 - **Jailbreak families**: Wei, A., Haghtalab, N. and Steinhardt, J. (2023), *Jailbroken: How Does LLM Safety Training Fail?*, NeurIPS.
 - Details of sampling and data handling: [data/README.md](data/README.md).
-- Code: MIT licence, see [LICENSE](LICENSE).
+- Models: each listed in `models.yaml` with its licence (all Apache-2.0); weights are downloaded from Hugging Face at run time, not stored here.
+- Code: MIT licence, see [LICENSE](LICENSE). To cite this repo, see [CITATION.cff](CITATION.cff).
