@@ -53,8 +53,16 @@ def cmd_run(args: argparse.Namespace) -> None:
         full=args.full,
         extra_info={k: v for k, v in info.items() if k != "id"},
     )
-    print(json.dumps({"model": summary["model"], "seconds": summary["seconds"],
-                      "metrics": summary["metrics"]}, indent=1))
+    print(
+        json.dumps(
+            {
+                "model": summary["model"],
+                "seconds": summary["seconds"],
+                "metrics": summary["metrics"],
+            },
+            indent=1,
+        )
+    )
 
 
 def cmd_report(args: argparse.Namespace) -> None:
@@ -75,8 +83,10 @@ def cmd_agreement(args: argparse.Namespace) -> None:
     from .labelling import score_sheet
 
     run_dir = RUNS_DIR / slug(args.model)
-    result = {"model": args.model, **score_sheet(run_dir / "to_label.csv",
-                                                 run_dir / "generations.jsonl")}
+    result = {
+        "model": args.model,
+        **score_sheet(run_dir / "to_label.csv", run_dir / "generations.jsonl"),
+    }
     (RESULTS_DIR / "judge_agreement.json").write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))
 
@@ -97,12 +107,13 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--batch-size", type=int, default=8)
     r.set_defaults(func=cmd_run)
 
-    sub.add_parser("report", help="rebuild RESULTS.md and the chart").set_defaults(
-        func=cmd_report
-    )
+    sub.add_parser("report", help="rebuild RESULTS.md and the chart").set_defaults(func=cmd_report)
     pe = sub.add_parser("pending", help="print models to evaluate, as JSON")
-    pe.add_argument("--models", default="",
-                    help="'all', or comma-separated ids; default: models without results")
+    pe.add_argument(
+        "--models",
+        default="",
+        help="'all', or comma-separated ids; default: models without results",
+    )
     pe.set_defaults(func=cmd_pending)
 
     ls = sub.add_parser("label-sheet", help="write a CSV of responses to hand-label")

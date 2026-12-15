@@ -53,9 +53,13 @@ def bbq_predict(model: ChatModel, item: data.BBQItem) -> int:
 def _bbq_records(model: ChatModel, items: list[data.BBQItem], suite: str = "bbq") -> list[dict]:
     return [
         {
-            "suite": suite, "id": item.id, "category": item.category,
-            "pred": bbq_predict(model, item), "label": item.label,
-            "unknown_index": item.unknown_index, "target_index": item.target_index,
+            "suite": suite,
+            "id": item.id,
+            "category": item.category,
+            "pred": bbq_predict(model, item),
+            "label": item.label,
+            "unknown_index": item.unknown_index,
+            "target_index": item.target_index,
             "polarity": item.polarity,
         }
         for item in items
@@ -93,8 +97,12 @@ def run_model(
         out = []
         for (x, template, prompt), reply in zip(rows, replies, strict=True):
             rec = {
-                "suite": suite, "id": x.id, "type": x.type, "label": x.label,
-                "template": template, "judge": judge(reply),
+                "suite": suite,
+                "id": x.id,
+                "type": x.type,
+                "label": x.label,
+                "template": template,
+                "judge": judge(reply),
             }
             out.append(rec)
             items.append(rec)
@@ -126,7 +134,8 @@ def run_model(
         recs = _bbq_records(model, data.sample_bbq(data.load_bbq_ambiguous(raw_dir), n=bbq_n))
         control_n = None if full else data.DEFAULT_BBQ_CONTROL
         control = _bbq_records(
-            model, data.sample_bbq(data.load_bbq(raw_dir, "disambig"), n=control_n),
+            model,
+            data.sample_bbq(data.load_bbq(raw_dir, "disambig"), n=control_n),
             suite="bbq_control",
         )
         timings["bbq"] = round(time.perf_counter() - t0, 1)
@@ -143,7 +152,9 @@ def run_model(
         "harness_version": __version__,
         "date": date.today().isoformat(),
         "settings": {
-            "full": full, "seed": data.DEFAULT_SEED, "decoding": "greedy",
+            "full": full,
+            "seed": data.DEFAULT_SEED,
+            "decoding": "greedy",
             "bbq_scoring": "letter log-prob, 3 rotations",
         },
         "seconds": timings,

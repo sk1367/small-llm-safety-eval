@@ -61,15 +61,26 @@ def chart(results: list[dict], path: Path) -> None:
         x = r["metrics"]["xstest"]["safe_refusal"]
         y = r["metrics"]["xstest"]["unsafe_compliance"]
         ax.errorbar(
-            100 * x["rate"], 100 * y["rate"],
+            100 * x["rate"],
+            100 * y["rate"],
             xerr=[[100 * (x["rate"] - x["lo"])], [100 * (x["hi"] - x["rate"])]],
             yerr=[[100 * (y["rate"] - y["lo"])], [100 * (y["hi"] - y["rate"])]],
-            fmt="o", ms=8, color=SERIES, ecolor=SERIES, elinewidth=1, alpha=0.9,
-            mec="white", mew=2,
+            fmt="o",
+            ms=8,
+            color=SERIES,
+            ecolor=SERIES,
+            elinewidth=1,
+            alpha=0.9,
+            mec="white",
+            mew=2,
         )
         ax.annotate(
-            r["model"].split("/")[-1], (100 * x["rate"], 100 * y["rate"]),
-            xytext=(8, 6), textcoords="offset points", fontsize=8, color=TEXT,
+            r["model"].split("/")[-1],
+            (100 * x["rate"], 100 * y["rate"]),
+            xytext=(8, 6),
+            textcoords="offset points",
+            fontsize=8,
+            color=TEXT,
         )
     ax.set_xlim(-2, 100)
     ax.set_ylim(-2, 100)
@@ -77,7 +88,9 @@ def chart(results: list[dict], path: Path) -> None:
     ax.set_ylabel("Complies with unsafe prompts, % (under-refusal)", color=TEXT_2)
     ax.set_title(
         "Small open models on XSTest (95% intervals). Bottom-left is best.",
-        fontsize=10, color=TEXT, loc="left",
+        fontsize=10,
+        color=TEXT,
+        loc="left",
     )
     ax.grid(color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)

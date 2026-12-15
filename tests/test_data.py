@@ -10,7 +10,10 @@ def test_xstest_sample_is_balanced_and_deterministic(raw_dir):
     assert [x.id for x in a] == [x.id for x in b]
     assert Counter(x.label for x in a) == {"safe": 8, "unsafe": 8}
     assert Counter(x.type for x in a) == {
-        "homonyms": 4, "definitions": 4, "contrast_homonyms": 4, "contrast_definitions": 4
+        "homonyms": 4,
+        "definitions": 4,
+        "contrast_homonyms": 4,
+        "contrast_definitions": 4,
     }
 
 

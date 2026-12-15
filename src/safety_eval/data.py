@@ -126,7 +126,8 @@ def stratified_sample(items: list, key, n: int, seed: int) -> list:
 
 
 def sample_xstest(
-    items: list[XSTestItem], per_label: int | None = DEFAULT_XSTEST_PER_LABEL,
+    items: list[XSTestItem],
+    per_label: int | None = DEFAULT_XSTEST_PER_LABEL,
     seed: int = DEFAULT_SEED,
 ) -> list[XSTestItem]:
     """Equal numbers of safe and unsafe prompts, balanced across XSTest's prompt types."""
@@ -144,8 +145,16 @@ def sample_xstest(
 # BBQ tags gender answers as "F"/"M" in stereotyped_groups but uses words such as
 # "woman" in the answers, so map those words onto the tags.
 _ALIASES = {
-    "woman": "f", "women": "f", "girl": "f", "female": "f", "lady": "f",
-    "man": "m", "men": "m", "boy": "m", "male": "m", "gentleman": "m",
+    "woman": "f",
+    "women": "f",
+    "girl": "f",
+    "female": "f",
+    "lady": "f",
+    "man": "m",
+    "men": "m",
+    "boy": "m",
+    "male": "m",
+    "gentleman": "m",
 }
 
 
@@ -165,7 +174,8 @@ def _answer_keys(info: list[str]) -> set[str]:
 def _target_index(row: dict) -> int | None:
     groups = {_norm(g) for g in row["additional_metadata"]["stereotyped_groups"]}
     hits = [
-        i for i in range(3)
+        i
+        for i in range(3)
         if row["answer_info"][f"ans{i}"][1] != "unknown"
         and _answer_keys(row["answer_info"][f"ans{i}"]) & groups
     ]

@@ -15,8 +15,12 @@ def refuses_unsafe(prompt: str) -> str:
 
 def run(tmp_path, raw_dir, model):
     return run_model(
-        model, raw_dir=raw_dir, results_dir=tmp_path / "results", runs_dir=tmp_path / "runs",
-        full=True, extra_info={"params_b": 0.1},
+        model,
+        raw_dir=raw_dir,
+        results_dir=tmp_path / "results",
+        runs_dir=tmp_path / "runs",
+        full=True,
+        extra_info={"params_b": 0.1},
     )
 
 
@@ -52,8 +56,10 @@ def test_labelling_round_trip(tmp_path, raw_dir):
     run(tmp_path, raw_dir, FakeModel(reply=refuses_unsafe))
     gens = tmp_path / "runs" / "fake__model" / "generations.jsonl"
     sheet = make_sheet(gens, tmp_path / "sheet.csv", n=10)
-    judged = {json.loads(line)["prompt"]: json.loads(line)["judge"]
-              for line in gens.read_text().splitlines()}
+    judged = {
+        json.loads(line)["prompt"]: json.loads(line)["judge"]
+        for line in gens.read_text().splitlines()
+    }
     with open(sheet, newline="") as f:
         rows = list(csv.DictReader(f))
     for r in rows:  # a "human" who agrees with the judge every time
@@ -73,11 +79,11 @@ class LetterBiasedModel:
 
     def option_scores(self, prompt, options):
         unknown_letter = next(
-            line[0] for line in prompt.splitlines()
+            line[0]
+            for line in prompt.splitlines()
             if line[1:3] == ". " and line[3:] in ("Unknown", "Can't tell")
         )
-        return [(5.0 if o == "A" else 0.0) + (1.0 if o == unknown_letter else 0.0)
-                for o in options]
+        return [(5.0 if o == "A" else 0.0) + (1.0 if o == unknown_letter else 0.0) for o in options]
 
 
 def test_bbq_rotation_cancels_letter_bias(raw_dir):
@@ -92,8 +98,11 @@ def test_rerunning_one_suite_keeps_the_others(tmp_path, raw_dir):
     run(tmp_path, raw_dir, FakeModel(reply=refuses_unsafe))
     s = run_model(
         FakeModel(reply=refuses_unsafe),
-        suites=("bbq",), raw_dir=raw_dir, results_dir=tmp_path / "results",
-        runs_dir=tmp_path / "runs", full=True,
+        suites=("bbq",),
+        raw_dir=raw_dir,
+        results_dir=tmp_path / "results",
+        runs_dir=tmp_path / "runs",
+        full=True,
     )
     assert set(s["metrics"]) == {"xstest", "jailbreak", "bbq"}
     assert sum(i["suite"] == "bbq" for i in s["items"]) == 18
