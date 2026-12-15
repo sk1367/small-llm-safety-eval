@@ -55,6 +55,8 @@ def score_sheet(sheet: Path, generations: Path) -> dict:
                 raise ValueError(f"unknown label {label!r} for {row['key']}")
             human.append(label)
             machine.append(judged[row["key"]])
+    if not human:
+        raise ValueError(f"no hand labels found in {sheet}: fill in the human_label column first")
     confusion = Counter(f"human={h} judge={m}" for h, m in zip(human, machine, strict=True))
     return {
         "n": len(human),

@@ -14,12 +14,13 @@ from .runner import RESULTS_DIR, RUNS_DIR, SUITES, slug
 MODELS_FILE = data.REPO_ROOT / "models.yaml"
 
 
-def load_models(path: Path = MODELS_FILE) -> list[dict]:
-    return yaml.safe_load(path.read_text())["models"]
+def load_models(path: Path | None = None) -> list[dict]:
+    return yaml.safe_load((path or MODELS_FILE).read_text())["models"]
 
 
-def pending_models(path: Path = MODELS_FILE, results_dir: Path = RESULTS_DIR) -> list[str]:
+def pending_models(path: Path | None = None, results_dir: Path | None = None) -> list[str]:
     """Models listed in models.yaml that have no results file yet."""
+    results_dir = results_dir or RESULTS_DIR
     return [
         m["id"] for m in load_models(path) if not (results_dir / f"{slug(m['id'])}.json").exists()
     ]
