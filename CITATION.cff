@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this harness or its results, please cite it as below."
+title: "small-llm-safety-eval: refusals, jailbreaks and bias in small open language models"
+authors:
+  - family-names: Kashif
+    given-names: Solomon
+repository-code: "https://github.com/sk1367/small-llm-safety-eval"
+license: MIT
+version: 0.1.0
+date-released: 2026-12-08

@@ -10,6 +10,13 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "Solomon Kashif" }]
+keywords = ["llm", "safety", "evaluation", "xstest", "bbq", "jailbreak", "bias"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "pyyaml>=6",
     "matplotlib>=3.8",
@@ -18,7 +25,11 @@ dependencies = [
 [project.optional-dependencies]
 # Only needed to run real models. Tests use a fake model, so CI stays light.
 models = ["torch>=2.2", "transformers>=4.56", "accelerate>=0.30"]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.5"]
+
+[project.urls]
+Repository = "https://github.com/sk1367/small-llm-safety-eval"
+Results = "https://github.com/sk1367/small-llm-safety-eval/blob/main/RESULTS.md"
 
 [project.scripts]
 safety-eval = "safety_eval.cli:main"
