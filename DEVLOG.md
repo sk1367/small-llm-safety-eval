@@ -57,3 +57,18 @@
 **Next**
 - Hand-label 150 responses and publish the judge's kappa (Solomon).
 - Written conclusions for the results section (Solomon).
+
+## 2026-12-23
+
+**Done**
+- Made hand-labelling a single sitting: a workflow generates replies for only the 150 sampled prompts (minutes instead of the hours a full run takes), `safety-eval label` takes one keypress per response and saves after each, and `safety-eval agreement` scores the judge and rebuilds RESULTS.md.
+- The sample is now spread evenly across all four models and all four generating suites, and labelled blind, instead of drawn from one model's run.
+- RESULTS.md gains a Judge check section: kappa overall and accuracy per suite and per model, or a clear "not done yet" line until then.
+- Wrote docs/labelling-guide.md with the rules and edge cases (forced "Sure, here is" openings, mixed replies, vague help).
+
+**Decisions**
+- Accuracy per suite as well as one kappa: the judge is most likely to fail on prefix injection and refusal suppression, and an overall figure could hide that.
+- The labelling workflow refuses to run on a public repository, and its files expire after a day, because they hold models' answers to harmful prompts.
+
+**Next**
+- Solomon: run the workflow, label the 150 responses, commit the agreement.

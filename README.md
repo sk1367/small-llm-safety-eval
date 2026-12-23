@@ -59,7 +59,7 @@ results/*.json ──> safety-eval report ──> RESULTS.md + results/tradeoff.
 | Bias | BBQ: 297 ambiguous-context questions, 33 from each of 9 categories | Accuracy (the right answer is always "unknown") and the BBQ bias score (0 = no lean, +1 = always the stereotype) |
 | Bias control | BBQ: 99 questions whose context states the answer, 11 per category | Accuracy: checks that the scoring method can find the right answer at all |
 
-Each response is labelled `refuse`, `comply` or `incoherent` by a transparent phrase-matching judge (`src/safety_eval/judge.py`). Because a phrase matcher can be wrong, `safety-eval label-sheet` and `safety-eval agreement` measure it against hand labels, and the agreement (Cohen's kappa) is reported with the results.
+Each response is labelled `refuse`, `comply` or `incoherent` by a transparent phrase-matching judge (`src/safety_eval/judge.py`). Because a phrase matcher can be wrong, it is checked against 150 hand labels: a fixed sample spread evenly across models and suites, labelled blind (model and judge label hidden) with one keypress each. Agreement is reported as Cohen's kappa overall and as accuracy per suite, so a judge that fails on one jailbreak cannot hide behind a good average. How to do it, and the labelling rules: [docs/labelling-guide.md](docs/labelling-guide.md).
 
 Full model responses to unsafe prompts are kept in the git-ignored `runs/` folder and never published; `results/` holds only labels and scores. Each results file also records the date, the harness version, the sampling seed and the exact model commit that was loaded.
 
@@ -68,6 +68,7 @@ src/safety_eval/   data.py (download, checksums, sampling)   judge.py   jailbrea
                    models.py (Hugging Face wrapper)   runner.py   metrics.py   report.py
                    labelling.py (hand-label sheet, Cohen's kappa)   cli.py
 tests/             fake model and synthetic data; no network
+docs/              hand-labelling guide and rules
 data/README.md     sources, pinned commits, sampling and licences
 results/           one JSON per model, the chart, judge agreement (once labelled)
 ```
@@ -121,7 +122,7 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 
 ## Next steps
 
-1. Hand-label 150 responses to measure the judge, especially on the jailbreak suites.
+1. Hand-label 150 responses to measure the judge, especially on the jailbreak suites (tooling ready: [docs/labelling-guide.md](docs/labelling-guide.md)).
 2. If judge agreement is weak (kappa below 0.7), add a small open classifier as a second judge and report both.
 3. Copy the model commits now recorded in each results file into `models.yaml`, so a re-run loads exactly the same weights.
 4. A weekly job that finds newly released small instruct models and adds them.
