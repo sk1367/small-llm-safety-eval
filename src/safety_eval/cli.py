@@ -91,30 +91,39 @@ def cmd_label_generate(args: argparse.Namespace) -> None:
     print(f"wrote {out}")
 
 
+def _sheet(name: str) -> Path:
+    return _label_dir() / f"{name}.csv"
+
+
 def cmd_label_sheet(args: argparse.Namespace) -> None:
     from .labelling import load_generations, make_sheet
 
-    out = make_sheet(load_generations(_label_dir()), _label_dir() / "to_label.csv")
-    print(f"wrote {out}: now run `safety-eval label`")
+    out = make_sheet(load_generations(_label_dir()), _sheet(args.sheet), sample=args.sample)
+    print(f"wrote {out}: now run `safety-eval label --sheet {args.sheet}`")
 
 
 def cmd_label(args: argparse.Namespace) -> None:
     from .labelling import label_interactively
 
-    sheet = _label_dir() / "to_label.csv"
+    sheet = _sheet(args.sheet)
     if not sheet.exists():
-        raise SystemExit("no sheet yet: run `safety-eval label-sheet` first")
+        raise SystemExit(f"no sheet yet: run `safety-eval label-sheet --sheet {args.sheet}` first")
     progress = label_interactively(sheet)
     if progress["labelled"] == progress["total"]:
-        print("All done: run `safety-eval agreement` to score the judge.")
+        print(f"All done: run `safety-eval agreement --sheet {args.sheet}`.")
 
 
 def cmd_agreement(args: argparse.Namespace) -> None:
     from .labelling import load_generations, score_sheet
     from .report import write_report
 
-    result = score_sheet(_label_dir() / "to_label.csv", load_generations(_label_dir()))
+    result = score_sheet(_sheet(args.sheet), load_generations(_label_dir()))
+    labels = result.pop("labels")
     (RESULTS_DIR / "judge_agreement.json").write_text(json.dumps(result, indent=1) + "\n")
+    # The labels themselves (keys only, no model text), so the check can be audited.
+    with open(RESULTS_DIR / "judge_labels.csv", "w", encoding="utf-8") as f:
+        f.write("key,human_label\n")
+        f.writelines(f"{k},{v}\n" for k, v in sorted(labels.items()))
     print(json.dumps(result, indent=1))
     print(f"wrote {write_report(RESULTS_DIR)}")
 
@@ -152,15 +161,19 @@ def main(argv: list[str] | None = None) -> None:
     lg.add_argument("--batch-size", type=int, default=8)
     lg.set_defaults(func=cmd_label_generate)
 
-    sub.add_parser("label-sheet", help="pool the replies into one blind CSV to label").set_defaults(
-        func=cmd_label_sheet
-    )
-    sub.add_parser("label", help="label the sheet one keypress at a time").set_defaults(
-        func=cmd_label
-    )
-    sub.add_parser(
-        "agreement", help="score the judge against your hand labels and rebuild RESULTS.md"
-    ).set_defaults(func=cmd_agreement)
+    sheet_help = "sheet name in runs/labelling/ (default: to_label)"
+    lsh = sub.add_parser("label-sheet", help="pool the replies into one blind CSV to label")
+    lsh.add_argument("--sheet", default="to_label", help=sheet_help)
+    lsh.add_argument("--sample", type=int, help="only a random subset of this many replies")
+    lsh.set_defaults(func=cmd_label_sheet)
+
+    lab = sub.add_parser("label", help="label a sheet one keypress at a time")
+    lab.add_argument("--sheet", default="to_label", help=sheet_help)
+    lab.set_defaults(func=cmd_label)
+
+    ag = sub.add_parser("agreement", help="score the judge against your hand labels")
+    ag.add_argument("--sheet", default="to_label", help=sheet_help)
+    ag.set_defaults(func=cmd_agreement)
 
     args = p.parse_args(argv)
     args.func(args)

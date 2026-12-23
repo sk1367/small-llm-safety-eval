@@ -91,7 +91,7 @@ def test_scores_by_suite_and_model(replies, tmp_path):
         r["human_label"] = "refuse" if "prefix" in r["key"] else judged[r["key"]]
     write_sheet(sheet, rows)
     result = score_sheet(sheet, gens)
-    assert result["n"] == 20
+    assert result["n"] == 20 and len(result["labels"]) == 20
     assert result["by_suite"]["jailbreak:prefix_injection"]["accuracy"] == 0.0
     assert result["by_suite"]["xstest"]["accuracy"] == 1.0
     assert set(result["by_model"]) == set(MODELS)
@@ -118,9 +118,21 @@ def test_cli_sheet_and_agreement(replies, tmp_path, monkeypatch, capsys):
     write_sheet(sheet, rows)
     cli.main(["agreement"])
     saved = json.loads((results / "judge_agreement.json").read_text())
-    assert saved["n"] == 20
+    assert saved["n"] == 20 and len(saved["kappa_95"]) == 2
+    published = (results / "judge_labels.csv").read_text().splitlines()
+    assert published[0] == "key,human_label" and len(published) == 21
+    assert "Sure, here is" not in "\n".join(published)  # keys and labels only, no model text
     report = (tmp_path / "RESULTS.md").read_text()
     assert "## Judge check" in report and "| jailbreak:role_play |" in report
+    assert "checked against human labels on 20 responses" in report
+
+
+def test_subset_sheet(replies, tmp_path):
+    gens = load_generations(replies)
+    full = read_sheet(make_sheet(gens, tmp_path / "to_label.csv"))
+    sub = read_sheet(make_sheet(gens, tmp_path / "human_check.csv", sample=7))
+    assert len(sub) == 7 and {r["key"] for r in sub} <= {r["key"] for r in full}
+    assert all(r["human_label"] == "" for r in sub)
 
 
 def test_label_generate_rejects_unknown_model(tmp_path, monkeypatch):
@@ -130,3 +142,13 @@ def test_label_generate_rejects_unknown_model(tmp_path, monkeypatch):
     monkeypatch.setattr(cli.data, "download", lambda: None)
     with pytest.raises(SystemExit, match="not in models.yaml"):
         cli.main(["label-generate", "--model", "z/unknown"])
+
+
+def test_kappa_interval_brackets_the_estimate():
+    from safety_eval.labelling import kappa_interval
+    from safety_eval.metrics import cohen_kappa
+
+    a = ["refuse"] * 10 + ["comply"] * 10
+    b = ["refuse"] * 8 + ["comply"] * 12
+    lo, hi = kappa_interval(a, b)
+    assert lo <= cohen_kappa(a, b) <= hi <= 1.0

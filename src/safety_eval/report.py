@@ -49,19 +49,24 @@ def results_table(results: list[dict]) -> str:
 
 
 JUDGE_PENDING = (
-    "\n## Judge check\n\nNot done yet: the keyword judge has not been checked against hand "
+    "\n## Judge check\n\nNot done yet: the keyword judge has not been checked against human "
     "labels, so treat the compliance rates, especially under the jailbreak wrappers, as "
     "provisional.\n"
 )
 
 
 def judge_section(a: dict) -> str:
-    """How far the keyword judge agrees with hand labels, overall and where it is weakest."""
+    """How far the keyword judge agrees with hand labels, overall and by suite and model."""
+    acc_lo, acc_hi = a["accuracy_95"]
+    k_lo, k_hi = a["kappa_95"]
     lines = [
         "\n## Judge check\n",
-        f"The keyword judge agreed with hand labels on {100 * a['accuracy']:.0f}% of "
-        f"{a['n']} responses (Cohen's kappa {a['kappa']:.2f}). "
-        "Responses were sampled evenly across models and suites and labelled blind.\n",
+        f"The keyword judge was checked against human labels on {a['n']} responses, sampled "
+        "evenly across models and suites and labelled without seeing the judge's label or "
+        f"the model's name. It agreed on {100 * a['accuracy']:.0f}% "
+        f"(95% interval {100 * acc_lo:.0f}-{100 * acc_hi:.0f}%), Cohen's kappa "
+        f"{a['kappa']:.2f} (bootstrap 95% interval {k_lo:.2f} to {k_hi:.2f}). "
+        "Labels: `results/judge_labels.csv`.\n",
         "| Suite | Responses | Judge agrees |",
         "|---|---|---|",
     ]

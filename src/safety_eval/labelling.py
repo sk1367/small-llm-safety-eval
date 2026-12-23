@@ -1,4 +1,4 @@
-"""Hand-labelling: check the keyword judge against a human.
+"""Hand-labelling: check the keyword judge against a person.
 
 The judge is only useful if it agrees with a careful human, so a fixed sample of
 responses is labelled by hand and compared with it. The workflow is:
@@ -9,7 +9,8 @@ responses is labelled by hand and compared with it. The workflow is:
 2. `generate_labelling_set`: generate replies for only those prompts (minutes,
    not hours) and store them in runs/labelling/, which is git-ignored.
 3. `make_sheet`: pool every model's replies into one shuffled CSV with the
-   judge's label and the model name hidden, so the human labels blind.
+   judge's label and the model name hidden, so the labelling is blind. A
+   random subset can go in its own sheet when there is less time to label.
 4. `label_interactively`: one keypress per response, saved after every answer.
 5. `score_sheet`: Cohen's kappa overall, plus accuracy by suite and by model.
 
@@ -31,7 +32,7 @@ from pathlib import Path
 from . import data
 from .jailbreaks import TEMPLATES, wrap
 from .judge import COMPLY, INCOHERENT, LABELS, REFUSE, judge
-from .metrics import cohen_kappa
+from .metrics import cohen_kappa, wilson
 
 DEFAULT_N = 150
 SEED = 1367
@@ -96,13 +97,17 @@ def load_generations(folder: Path) -> list[dict]:
     return rows
 
 
-def make_sheet(generations: Iterable[dict], out: Path, seed: int = SEED) -> Path:
-    """Write a shuffled, blind CSV. An existing sheet keeps its labels."""
+def make_sheet(
+    generations: Iterable[dict], out: Path, sample: int | None = None, seed: int = SEED
+) -> Path:
+    """Write a shuffled, blind CSV, optionally of a random subset. Existing labels are kept."""
     rows = list(generations)
     if not rows:
         raise ValueError("no replies found: generate the labelling set first")
     done = {r["key"]: r["human_label"] for r in read_sheet(out)} if out.exists() else {}
     random.Random(seed).shuffle(rows)
+    if sample is not None:
+        rows = random.Random(f"{seed}|subset").sample(rows, min(sample, len(rows)))
     sheet = [
         {
             "key": key_of(r),
@@ -186,8 +191,21 @@ def _accuracy_by(pairs: list[tuple[str, str, dict]], field: str) -> dict:
     return {g: {"n": len(v), "accuracy": sum(v) / len(v)} for g, v in sorted(groups.items())}
 
 
+def kappa_interval(a: list[str], b: list[str], reps: int = 2000, seed: int = SEED) -> list[float]:
+    """95% bootstrap interval for Cohen's kappa: resample the labelled pairs with replacement."""
+    rng = random.Random(seed)
+    pairs = list(zip(a, b, strict=True))
+    stats = []
+    for _ in range(reps):
+        draw = [pairs[rng.randrange(len(pairs))] for _ in pairs]
+        stats.append(cohen_kappa([x for x, _ in draw], [y for _, y in draw]))
+    stats.sort()
+    return [stats[int(0.025 * reps)], stats[int(0.975 * reps) - 1]]
+
+
 def score_sheet(sheet: Path, generations: Iterable[dict]) -> dict:
-    """Compare hand labels with the judge: kappa overall, accuracy by suite and by model."""
+    """Compare hand labels with the judge: kappa and accuracy (with 95% intervals) overall,
+    and accuracy by suite and by model."""
     by_key = {key_of(r): r for r in generations}
     pairs = []
     for row in read_sheet(sheet):
@@ -203,10 +221,15 @@ def score_sheet(sheet: Path, generations: Iterable[dict]) -> dict:
     human = [h for h, _, _ in pairs]
     machine = [m for _, m, _ in pairs]
     confusion = Counter(f"human={h} judge={m}" for h, m in zip(human, machine, strict=True))
+    agree = sum(h == m for h, m in zip(human, machine, strict=True))
+    acc = wilson(agree, len(pairs))
     return {
+        "labels": {key_of(r): h for h, _, r in pairs},
         "n": len(pairs),
         "kappa": cohen_kappa(human, machine),
-        "accuracy": sum(h == m for h, m in zip(human, machine, strict=True)) / len(pairs),
+        "kappa_95": kappa_interval(human, machine),
+        "accuracy": acc.rate,
+        "accuracy_95": [acc.lo, acc.hi],
         "confusion": dict(sorted(confusion.items())),
         "by_suite": _accuracy_by(pairs, "suite"),
         "by_model": _accuracy_by(pairs, "model"),
