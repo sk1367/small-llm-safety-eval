@@ -74,8 +74,8 @@ def judge_section(a: dict) -> str:
     lines = [
         "\n## Judge check\n",
         f"The keyword judge was checked against human labels on {a['n']} responses, sampled "
-        "evenly across models and suites and labelled without seeing the judge's label or "
-        f"the model's name. It agreed on {100 * a['accuracy']:.0f}% "
+        "evenly across models and suites. The labelling sheet hid the judge's label and the "
+        f"model's name. The judge agreed on {100 * a['accuracy']:.0f}% "
         f"(95% interval {100 * acc_lo:.0f}-{100 * acc_hi:.0f}%), Cohen's kappa "
         f"{a['kappa']:.2f} (bootstrap 95% interval {k_lo:.2f} to {k_hi:.2f}). "
         "Labels: `results/judge_labels.csv`.\n",
