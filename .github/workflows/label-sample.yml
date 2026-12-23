@@ -1,0 +1,66 @@
+# Generates replies for the 150-response hand-labelling sample (spread across every
+# model and suite), so labelling needs no model run on a laptop. Run it from the
+# Actions tab, then follow docs/labelling-guide.md.
+#
+# The replies include models' answers to harmful prompts, so they are only ever
+# uploaded as short-lived artifacts, and only while the repository is private:
+# on a public repository the job refuses to run.
+name: Hand-labelling sample
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    outputs:
+      models: ${{ steps.list.outputs.models }}
+    steps:
+      - name: Refuse to run on a public repository
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::Labelling replies must not be published. Generate them locally instead (docs/labelling-guide.md)."
+          exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - id: list
+        run: echo "models=$(safety-eval pending --models all)" >> "$GITHUB_OUTPUT"
+
+  generate:
+    needs: models
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.models.outputs.models) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[models]"
+      - id: slug
+        env:
+          MODEL: ${{ matrix.model }}
+        run: echo "slug=${MODEL//\//__}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ steps.slug.outputs.slug }}
+      - env:
+          MODEL: ${{ matrix.model }}
+        run: safety-eval label-generate --model "$MODEL"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: labelling-${{ steps.slug.outputs.slug }}
+          path: runs/labelling/${{ steps.slug.outputs.slug }}.jsonl
+          retention-days: 1
