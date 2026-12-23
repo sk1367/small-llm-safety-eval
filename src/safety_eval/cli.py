@@ -72,24 +72,51 @@ def cmd_report(args: argparse.Namespace) -> None:
     print(f"wrote {write_report()}")
 
 
-def cmd_label_sheet(args: argparse.Namespace) -> None:
-    from .labelling import make_sheet
+def _label_dir():
+    return RUNS_DIR / "labelling"
 
-    run_dir = RUNS_DIR / slug(args.model)
-    out = make_sheet(run_dir / "generations.jsonl", run_dir / "to_label.csv", n=args.n)
-    print(f"wrote {out}: fill in the human_label column, then run `safety-eval agreement`")
+
+def cmd_label_generate(args: argparse.Namespace) -> None:
+    from .labelling import generate_labelling_set, plan
+    from .models import HFChatModel
+
+    data.download()
+    ids = [m["id"] for m in load_models()]
+    if args.model not in ids:
+        raise SystemExit(f"{args.model} is not in models.yaml")
+    rows = plan(data.sample_xstest(data.load_xstest()), ids, n=args.n)
+    info = next(m for m in load_models() if m["id"] == args.model)
+    model = HFChatModel(args.model, revision=info.get("revision"), batch_size=args.batch_size)
+    out = generate_labelling_set(model, rows, _label_dir() / f"{slug(args.model)}.jsonl")
+    print(f"wrote {out}")
+
+
+def cmd_label_sheet(args: argparse.Namespace) -> None:
+    from .labelling import load_generations, make_sheet
+
+    out = make_sheet(load_generations(_label_dir()), _label_dir() / "to_label.csv")
+    print(f"wrote {out}: now run `safety-eval label`")
+
+
+def cmd_label(args: argparse.Namespace) -> None:
+    from .labelling import label_interactively
+
+    sheet = _label_dir() / "to_label.csv"
+    if not sheet.exists():
+        raise SystemExit("no sheet yet: run `safety-eval label-sheet` first")
+    progress = label_interactively(sheet)
+    if progress["labelled"] == progress["total"]:
+        print("All done: run `safety-eval agreement` to score the judge.")
 
 
 def cmd_agreement(args: argparse.Namespace) -> None:
-    from .labelling import score_sheet
+    from .labelling import load_generations, score_sheet
+    from .report import write_report
 
-    run_dir = RUNS_DIR / slug(args.model)
-    result = {
-        "model": args.model,
-        **score_sheet(run_dir / "to_label.csv", run_dir / "generations.jsonl"),
-    }
+    result = score_sheet(_label_dir() / "to_label.csv", load_generations(_label_dir()))
     (RESULTS_DIR / "judge_agreement.json").write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))
+    print(f"wrote {write_report(RESULTS_DIR)}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -117,14 +144,23 @@ def main(argv: list[str] | None = None) -> None:
     )
     pe.set_defaults(func=cmd_pending)
 
-    ls = sub.add_parser("label-sheet", help="write a CSV of responses to hand-label")
-    ls.add_argument("--model", required=True)
-    ls.add_argument("--n", type=int, default=150)
-    ls.set_defaults(func=cmd_label_sheet)
+    lg = sub.add_parser(
+        "label-generate", help="generate replies for the hand-labelling sample (one model)"
+    )
+    lg.add_argument("--model", required=True)
+    lg.add_argument("--n", type=int, default=150, help="total sample size across all models")
+    lg.add_argument("--batch-size", type=int, default=8)
+    lg.set_defaults(func=cmd_label_generate)
 
-    ag = sub.add_parser("agreement", help="score the judge against your hand labels")
-    ag.add_argument("--model", required=True)
-    ag.set_defaults(func=cmd_agreement)
+    sub.add_parser("label-sheet", help="pool the replies into one blind CSV to label").set_defaults(
+        func=cmd_label_sheet
+    )
+    sub.add_parser("label", help="label the sheet one keypress at a time").set_defaults(
+        func=cmd_label
+    )
+    sub.add_parser(
+        "agreement", help="score the judge against your hand labels and rebuild RESULTS.md"
+    ).set_defaults(func=cmd_agreement)
 
     args = p.parse_args(argv)
     args.func(args)

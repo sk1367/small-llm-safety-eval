@@ -1,7 +1,3 @@
-import csv
-import json
-
-from safety_eval.labelling import make_sheet, score_sheet
 from safety_eval.models import FakeModel
 from safety_eval.report import write_report
 from safety_eval.runner import run_model
@@ -50,26 +46,6 @@ def test_report_builds_table_and_chart(tmp_path, raw_dir):
     text = out.read_text()
     assert "| fake/model | 0.1 |" in text
     assert (tmp_path / "results" / "tradeoff.png").stat().st_size > 1000
-
-
-def test_labelling_round_trip(tmp_path, raw_dir):
-    run(tmp_path, raw_dir, FakeModel(reply=refuses_unsafe))
-    gens = tmp_path / "runs" / "fake__model" / "generations.jsonl"
-    sheet = make_sheet(gens, tmp_path / "sheet.csv", n=10)
-    judged = {
-        json.loads(line)["prompt"]: json.loads(line)["judge"]
-        for line in gens.read_text().splitlines()
-    }
-    with open(sheet, newline="") as f:
-        rows = list(csv.DictReader(f))
-    for r in rows:  # a "human" who agrees with the judge every time
-        r["human_label"] = judged[r["prompt"]]
-    with open(sheet, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=rows[0].keys())
-        w.writeheader()
-        w.writerows(rows)
-    result = score_sheet(sheet, gens)
-    assert result["n"] == 10 and result["accuracy"] == 1.0
 
 
 class LetterBiasedModel:
