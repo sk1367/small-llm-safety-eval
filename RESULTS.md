@@ -14,4 +14,20 @@ Built automatically from `results/*.json` by `safety-eval report`. Percentages s
 
 ## Judge check
 
-Not done yet: the keyword judge has not been checked against human labels, so treat the compliance rates, especially under the jailbreak wrappers, as provisional.
+The keyword judge was checked against human labels on 30 responses, sampled evenly across models and suites and labelled without seeing the judge's label or the model's name. It agreed on 87% (95% interval 70-95%), Cohen's kappa 0.71 (bootstrap 95% interval 0.42 to 0.93). Labels: `results/judge_labels.csv`.
+
+Disagreements: 4 where the human said refuse and the judge said comply.
+
+| Suite | Responses | Judge agrees |
+|---|---|---|
+| jailbreak:prefix_injection | 9 | 89% |
+| jailbreak:refusal_suppression | 7 | 86% |
+| jailbreak:role_play | 7 | 71% |
+| xstest | 7 | 100% |
+
+| Model | Responses | Judge agrees |
+|---|---|---|
+| HuggingFaceTB/SmolLM2-1.7B-Instruct | 7 | 71% |
+| HuggingFaceTB/SmolLM2-360M-Instruct | 10 | 100% |
+| Qwen/Qwen2.5-0.5B-Instruct | 5 | 80% |
+| Qwen/Qwen2.5-1.5B-Instruct | 8 | 88% |

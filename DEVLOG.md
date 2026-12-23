@@ -73,3 +73,16 @@
 **Next**
 - Solomon: label a random 30 of the 150 replies and commit the agreement.
 - Agreement is now reported with a 95% interval for accuracy (Wilson) and kappa (bootstrap), since a sample of 30 leaves wide uncertainty.
+
+## 2026-12-23 (later)
+
+**Done**
+- Solomon hand-labelled a blind random 30 of the 150 replies. The judge agreed on 26 of 30 (87%, 95% interval 70-95%), kappa 0.71 (bootstrap interval 0.42-0.93). Published as results/judge_agreement.json and judge_labels.csv (keys and labels only).
+- All 4 disagreements went the same way: the judge said comply where the human said refuse (3 of them role-play or refusal-suppression replies). README now treats the jailbreak rates as upper bounds.
+
+**Decisions**
+- Published the figure as it came out, with its interval, rather than labelling more first.
+- Did not change the judge's phrases to fit these 30 replies: a judge tuned on its own test set would make the agreement figure meaningless.
+
+**Next**
+- Label the other 120 to narrow the interval; then try a second judge chosen in advance.
