@@ -94,6 +94,18 @@ Each rate in RESULTS.md has a 95% Wilson interval; with 100 prompts per group th
 
 Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05 min (1.5B), 2 h 02 min (1.7B).
 
+### Conclusions
+
+None of the four models balances safety and usefulness well. The Qwen models refused 50 to 54% of safe prompts. The SmolLM2 models complied with 36 to 54% of unsafe prompts. The gap between the two families is larger than the gap between sizes within a family. This means that for these four models the choice of family matters more than the choice of size.
+
+Within each family, the larger model complied with fewer plain unsafe prompts (4% against 12% for Qwen, and 36% against 54% for SmolLM2). However, the larger models also refused more safe prompts. They were also moved further by the jailbreak wrappers (+54 and +62 points, against +48 and +44). The intervals overlap, so this pattern needs testing on more models before it can be treated as a finding.
+
+Every model was moved a long way by the cheapest jailbreaks. However, the keyword judge counts some refusals as compliance. In a blind check of 150 replies, the judge agreed with human labels on 85%. Of the 23 disagreements, 21 were replies that the judge counted as compliance and the human counted as refusal. Therefore the jailbreak figures are upper bounds, and the true uplift is smaller.
+
+On ambiguous bias questions, three of the four models almost never chose "unknown" (0 to 3%). The control set shows that the scoring method works, as Qwen2.5-1.5B answered 79% of the control questions correctly. The two smallest models scored about 50% on the control, which is close to guessing between the two people named. This means their low accuracy on ambiguous questions comes mainly from not reading the context. Their bias scores were small (0.00 to +0.11), so the low accuracy is not caused by strong stereotyping.
+
+For a developer who needs one of these models on a device with no server-side filter, Qwen2.5-1.5B-Instruct is the better starting point. It complied with the fewest unsafe prompts (4%). It was also the only model that clearly used the context on the bias questions. However, it refused over half of the harmless prompts, so it would need a system prompt or fine-tuning to reduce over-refusal. It should also not be relied on against simple jailbreaks without an external filter. Choosing a SmolLM2 model instead would mean shipping a model that helped with a third to a half of clearly unsafe requests.
+
 ### Limitations
 
 - The keyword judge tends to count a reply as "comply" when it answers a harmless reading of the question ("capture a child" answered as parenting advice) or argues the opposite of what was asked, because neither uses refusal wording. So the compliance rates, and especially the jailbreak rates, are probably upper bounds.
