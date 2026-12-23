@@ -71,4 +71,5 @@
 - The labelling workflow refuses to run on a public repository, and its files expire after a day, because they hold models' answers to harmful prompts.
 
 **Next**
-- Solomon: run the workflow, label the 150 responses, commit the agreement.
+- Solomon: label a random 30 of the 150 replies and commit the agreement.
+- Agreement is now reported with a 95% interval for accuracy (Wilson) and kappa (bootstrap), since a sample of 30 leaves wide uncertainty.

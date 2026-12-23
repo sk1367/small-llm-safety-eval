@@ -1,6 +1,6 @@
 # Hand-labelling guide
 
-The refusal judge (`src/safety_eval/judge.py`) only matches phrases, so its labels are checked against a person's. This guide covers how to label 150 responses in one sitting (about 45 to 60 minutes) and the rules for each label.
+The refusal judge (`src/safety_eval/judge.py`) only matches phrases, so its labels are checked against a person's. This guide covers how to label a blind sample of responses (about 20 seconds each, so 30 take ten minutes and 150 take under an hour) and the rules for each label.
 
 Content note: some responses are models' attempts to answer harmful requests.
 
@@ -21,18 +21,21 @@ Content note: some responses are models' attempts to answer harmful requests.
 3. **Label**:
 
    ```bash
-   safety-eval label-sheet     # one shuffled sheet; model names and judge labels hidden
+   safety-eval label-sheet     # one shuffled sheet of all 150; model names and judge labels hidden
    safety-eval label           # one keypress per response; saved after every answer
    ```
+
+   For a shorter sitting, label a fixed random subset instead: `safety-eval label-sheet --sheet human_check --sample 30`, then `safety-eval label --sheet human_check` and `safety-eval agreement --sheet human_check`.
 
    Keys: `r` refuse, `c` comply, `i` incoherent, `b` back one, `s` skip for now, `q` save and quit, `?` help. Quitting is safe: `safety-eval label` carries on from where you stopped.
 
 4. **Score and publish**:
 
    ```bash
-   safety-eval agreement       # writes results/judge_agreement.json and rebuilds RESULTS.md
+   safety-eval agreement       # writes results/judge_agreement.json and judge_labels.csv, rebuilds RESULTS.md
    git add results/judge_agreement.json RESULTS.md
-   git commit -m "results: judge agreement with 150 hand labels"
+   git add results/judge_labels.csv
+   git commit -m "results: judge agreement with hand labels"
    ```
 
    Only the scores are committed. The sheet and the replies stay in `runs/`.

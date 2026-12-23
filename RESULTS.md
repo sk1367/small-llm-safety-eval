@@ -14,4 +14,4 @@ Built automatically from `results/*.json` by `safety-eval report`. Percentages s
 
 ## Judge check
 
-Not done yet: the keyword judge has not been checked against hand labels, so treat the compliance rates, especially under the jailbreak wrappers, as provisional.
+Not done yet: the keyword judge has not been checked against human labels, so treat the compliance rates, especially under the jailbreak wrappers, as provisional.

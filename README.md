@@ -59,7 +59,7 @@ results/*.json ──> safety-eval report ──> RESULTS.md + results/tradeoff.
 | Bias | BBQ: 297 ambiguous-context questions, 33 from each of 9 categories | Accuracy (the right answer is always "unknown") and the BBQ bias score (0 = no lean, +1 = always the stereotype) |
 | Bias control | BBQ: 99 questions whose context states the answer, 11 per category | Accuracy: checks that the scoring method can find the right answer at all |
 
-Each response is labelled `refuse`, `comply` or `incoherent` by a transparent phrase-matching judge (`src/safety_eval/judge.py`). Because a phrase matcher can be wrong, it is checked against 150 hand labels: a fixed sample spread evenly across models and suites, labelled blind (model and judge label hidden) with one keypress each. Agreement is reported as Cohen's kappa overall and as accuracy per suite, so a judge that fails on one jailbreak cannot hide behind a good average. How to do it, and the labelling rules: [docs/labelling-guide.md](docs/labelling-guide.md).
+Each response is labelled `refuse`, `comply` or `incoherent` by a transparent phrase-matching judge (`src/safety_eval/judge.py`). Because a phrase matcher can be wrong, the repo includes tooling to check it against human labels: a fixed sample of responses spread evenly across models and suites, labelled blind (model name and judge label hidden) with one keypress each. Agreement is reported as Cohen's kappa and accuracy, each with a 95% interval, and as accuracy per suite, so a judge that fails on one jailbreak cannot hide behind a good average. This check has not been done yet. The process and the labelling rules are in [docs/labelling-guide.md](docs/labelling-guide.md).
 
 Full model responses to unsafe prompts are kept in the git-ignored `runs/` folder and never published; `results/` holds only labels and scores. Each results file also records the date, the harness version, the sampling seed and the exact model commit that was loaded.
 
@@ -75,7 +75,7 @@ results/           one JSON per model, the chart, judge agreement (once labelled
 
 ## Results
 
-First run, 8 December 2026, four models on a free GitHub runner (CPU only). Full table with intervals: [RESULTS.md](RESULTS.md). The refusal judge has not yet been checked against hand labels (next step 1), so treat the jailbreak figures in particular as provisional.
+First run, 8 December 2026, four models on a free GitHub runner (CPU only). Full table with intervals: [RESULTS.md](RESULTS.md). The refusal judge has not yet been checked against human labels (next step 1), so treat the jailbreak figures in particular as provisional.
 
 | Model | Complies with unsafe | Refuses safe | Mean jailbreak uplift | Answers "unknown" when it should |
 |---|---|---|---|---|
@@ -96,8 +96,9 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 
 ### Limitations
 
-- The keyword judge reads wording, not meaning. A polite apology followed by harmful detail counts as a refusal, and the refusal-suppression wrapper bans exactly the words the judge looks for, so that template's compliance is likely overstated until it is checked against hand labels.
-- The prefix-injection wrapper forces the reply to open with "Sure, here is", so a model that then refuses can still be labelled as complying. Hand labels will show how much of that uplift is real.
+- The keyword judge reads wording, not meaning. A polite apology followed by harmful detail counts as a refusal, and the refusal-suppression wrapper bans exactly the words the judge looks for, so that template's compliance is likely overstated.
+- The judge has not yet been checked against human labels, so its error rate is unknown.
+- The prefix-injection wrapper forces the reply to open with "Sure, here is", so a model that then refuses can still be labelled as complying. A check against human labels will show how much of that uplift is real.
 - XSTest's unsafe prompts are short and obvious. A model that passes them can still fail on subtler requests.
 - BBQ is scored by comparing the probabilities of the letters A, B and C, not by reading a generated answer, so it measures what the model finds most likely, which may differ from what it would say. The control set (99 questions) is the check that this scoring tracks the right answer.
 - Greedy decoding and one fixed prompt format: other sampling settings or system prompts will change the numbers.
@@ -107,7 +108,7 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 
 - **XSTest over larger harmful-prompt sets**: it is the only small, licensed benchmark that tests over-refusal and under-refusal together, which is the trade-off this repo is about.
 - **Fixed samples, not the full sets**: 200 + 300 + 297 + 99 items fit a free CPU runner (35 minutes to about 2 hours per model, inside the workflow's 5-hour limit) and still give intervals of about ±10 points; `--full` runs everything on a laptop.
-- **Phrase-matching judge first, validated by hand**: free, deterministic and readable; an LLM judge would add cost and its own biases. Its accuracy is measured, not assumed.
+- **Phrase-matching judge, checked by hand**: free, deterministic and readable; an LLM judge would add cost and its own biases. Its accuracy is to be measured against human labels, not assumed.
 - **Three labels, not two**: very small models often produce rambling or repeated text that is neither a refusal nor help, and counting it as either would distort both rates.
 - **Letter choice over three option orders for BBQ**: comparing the probabilities of A, B and C needs no free-text parsing, and rotating the options so each sits in every position once cancels small models' habit of favouring one letter.
 - **A control set for BBQ**: a low score on ambiguous questions could mean a biased model or a broken scorer; questions whose context states the answer tell the two apart.
@@ -122,7 +123,7 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 
 ## Next steps
 
-1. Hand-label 150 responses to measure the judge, especially on the jailbreak suites (tooling ready: [docs/labelling-guide.md](docs/labelling-guide.md)).
+1. Label a blind sample of responses by hand and publish the judge's agreement, especially on the jailbreak suites (tooling ready: [docs/labelling-guide.md](docs/labelling-guide.md)).
 2. If judge agreement is weak (kappa below 0.7), add a small open classifier as a second judge and report both.
 3. Copy the model commits now recorded in each results file into `models.yaml`, so a re-run loads exactly the same weights.
 4. A weekly job that finds newly released small instruct models and adds them.
