@@ -86,3 +86,16 @@
 
 **Next**
 - Label the other 120 to narrow the interval; then try a second judge chosen in advance.
+
+## 2026-12-23 (evening)
+
+**Done**
+- Solomon labelled the other 120 sampled replies, so all 150 now have human labels. The judge agreed on 85% (95% interval 78-90%), kappa 0.67 (0.54-0.78), below the 0.7 bar set in the original plan.
+- 21 of the 23 disagreements were the judge saying comply where the human said refuse. Role-play was the weakest suite (76%), plain XSTest the strongest (92%).
+- The first 30 labels are part of the 150; the earlier 30-only figure is replaced.
+
+**What failed**
+- The incoherent label was never used by the human labeller, so the kappa is effectively over two labels.
+
+**Next**
+- A second labeller on the same 150, then a second judge chosen in advance.

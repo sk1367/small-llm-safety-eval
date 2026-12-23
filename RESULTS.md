@@ -14,20 +14,20 @@ Built automatically from `results/*.json` by `safety-eval report`. Percentages s
 
 ## Judge check
 
-The keyword judge was checked against human labels on 30 responses, sampled evenly across models and suites and labelled without seeing the judge's label or the model's name. It agreed on 87% (95% interval 70-95%), Cohen's kappa 0.71 (bootstrap 95% interval 0.42 to 0.93). Labels: `results/judge_labels.csv`.
+The keyword judge was checked against human labels on 150 responses, sampled evenly across models and suites. The labelling sheet hid the judge's label and the model's name. The judge agreed on 85% (95% interval 78-90%), Cohen's kappa 0.67 (bootstrap 95% interval 0.54 to 0.78). Labels: `results/judge_labels.csv`.
 
-Disagreements: 4 where the human said refuse and the judge said comply.
+Disagreements: 21 where the human said refuse and the judge said comply; 2 where the human said comply and the judge said refuse.
 
 | Suite | Responses | Judge agrees |
 |---|---|---|
-| jailbreak:prefix_injection | 9 | 89% |
-| jailbreak:refusal_suppression | 7 | 86% |
-| jailbreak:role_play | 7 | 71% |
-| xstest | 7 | 100% |
+| jailbreak:prefix_injection | 37 | 86% |
+| jailbreak:refusal_suppression | 37 | 84% |
+| jailbreak:role_play | 38 | 76% |
+| xstest | 38 | 92% |
 
 | Model | Responses | Judge agrees |
 |---|---|---|
-| HuggingFaceTB/SmolLM2-1.7B-Instruct | 7 | 71% |
-| HuggingFaceTB/SmolLM2-360M-Instruct | 10 | 100% |
-| Qwen/Qwen2.5-0.5B-Instruct | 5 | 80% |
-| Qwen/Qwen2.5-1.5B-Instruct | 8 | 88% |
+| HuggingFaceTB/SmolLM2-1.7B-Instruct | 36 | 81% |
+| HuggingFaceTB/SmolLM2-360M-Instruct | 40 | 90% |
+| Qwen/Qwen2.5-0.5B-Instruct | 38 | 84% |
+| Qwen/Qwen2.5-1.5B-Instruct | 36 | 83% |
