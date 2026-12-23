@@ -14,7 +14,7 @@ Built automatically from `results/*.json` by `safety-eval report`. Percentages s
 
 ## Judge check
 
-The keyword judge was checked against human labels on 150 responses, sampled evenly across models and suites. The labelling sheet hid the judge's label and the model's name. The judge agreed on 85% (95% interval 78-90%), Cohen's kappa 0.67 (bootstrap 95% interval 0.54 to 0.78). Labels: `results/judge_labels.csv`.
+The keyword judge was checked against human labels on 150 responses, sampled evenly across models and suites, and labelled blind: the sheet hid the judge's label and the model's name. The judge agreed on 85% (95% interval 78-90%), Cohen's kappa 0.67 (bootstrap 95% interval 0.54 to 0.78). Labels: `results/judge_labels.csv`.
 
 Disagreements: 21 where the human said refuse and the judge said comply; 2 where the human said comply and the judge said refuse.
 
