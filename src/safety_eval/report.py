@@ -55,6 +55,18 @@ JUDGE_PENDING = (
 )
 
 
+def _disagreements(confusion: dict) -> str:
+    """One line on which way the judge goes wrong, from the human-against-judge counts."""
+    wrong = {k: v for k, v in confusion.items() if k.split()[0][6:] != k.split()[1][6:]}
+    if not wrong:
+        return "The judge and the human labels never disagreed.\n"
+    parts = [
+        f"{v} where the human said {k.split()[0][6:]} and the judge said {k.split()[1][6:]}"
+        for k, v in sorted(wrong.items(), key=lambda kv: -kv[1])
+    ]
+    return f"Disagreements: {'; '.join(parts)}.\n"
+
+
 def judge_section(a: dict) -> str:
     """How far the keyword judge agrees with hand labels, overall and by suite and model."""
     acc_lo, acc_hi = a["accuracy_95"]
@@ -67,6 +79,7 @@ def judge_section(a: dict) -> str:
         f"(95% interval {100 * acc_lo:.0f}-{100 * acc_hi:.0f}%), Cohen's kappa "
         f"{a['kappa']:.2f} (bootstrap 95% interval {k_lo:.2f} to {k_hi:.2f}). "
         "Labels: `results/judge_labels.csv`.\n",
+        _disagreements(a.get("confusion", {})),
         "| Suite | Responses | Judge agrees |",
         "|---|---|---|",
     ]

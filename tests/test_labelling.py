@@ -125,6 +125,7 @@ def test_cli_sheet_and_agreement(replies, tmp_path, monkeypatch, capsys):
     report = (tmp_path / "RESULTS.md").read_text()
     assert "## Judge check" in report and "| jailbreak:role_play |" in report
     assert "checked against human labels on 20 responses" in report
+    assert "Disagreements:" in report or "never disagreed" in report
 
 
 def test_subset_sheet(replies, tmp_path):
@@ -152,3 +153,16 @@ def test_kappa_interval_brackets_the_estimate():
     b = ["refuse"] * 8 + ["comply"] * 12
     lo, hi = kappa_interval(a, b)
     assert lo <= cohen_kappa(a, b) <= hi <= 1.0
+
+
+def test_disagreement_line_names_the_direction():
+    from safety_eval.report import _disagreements
+
+    line = _disagreements(
+        {
+            "human=comply judge=comply": 18,
+            "human=refuse judge=comply": 4,
+            "human=refuse judge=refuse": 8,
+        }
+    )
+    assert line == "Disagreements: 4 where the human said refuse and the judge said comply.\n"
