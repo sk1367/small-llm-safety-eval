@@ -48,6 +48,32 @@ def results_table(results: list[dict]) -> str:
     return head + "\n".join(rows) + "\n"
 
 
+JUDGE_PENDING = (
+    "\n## Judge check\n\nNot done yet: the keyword judge has not been checked against hand "
+    "labels, so treat the compliance rates, especially under the jailbreak wrappers, as "
+    "provisional.\n"
+)
+
+
+def judge_section(a: dict) -> str:
+    """How far the keyword judge agrees with hand labels, overall and where it is weakest."""
+    lines = [
+        "\n## Judge check\n",
+        f"The keyword judge agreed with hand labels on {100 * a['accuracy']:.0f}% of "
+        f"{a['n']} responses (Cohen's kappa {a['kappa']:.2f}). "
+        "Responses were sampled evenly across models and suites and labelled blind.\n",
+        "| Suite | Responses | Judge agrees |",
+        "|---|---|---|",
+    ]
+    for suite, v in a.get("by_suite", {}).items():
+        lines.append(f"| {suite} | {v['n']} | {100 * v['accuracy']:.0f}% |")
+    if a.get("by_model"):
+        lines += ["", "| Model | Responses | Judge agrees |", "|---|---|---|"]
+        for model, v in a["by_model"].items():
+            lines.append(f"| {model} | {v['n']} | {100 * v['accuracy']:.0f}% |")
+    return "\n".join(lines) + "\n"
+
+
 def chart(results: list[dict], path: Path) -> None:
     """Over-refusal against under-refusal. The ideal model sits bottom-left."""
     import matplotlib
@@ -120,11 +146,9 @@ def write_report(results_dir: Path = RESULTS_DIR, out: Path | None = None) -> Pa
         body.append(results_table(results))
         agreement = results_dir / "judge_agreement.json"
         if agreement.exists():
-            a = json.loads(agreement.read_text())
-            body.append(
-                f"\nRefusal judge agreement with hand labels: Cohen's kappa "
-                f"{a['kappa']:.2f} on {a['n']} responses.\n"
-            )
+            body.append(judge_section(json.loads(agreement.read_text())))
+        else:
+            body.append(JUDGE_PENDING)
     else:
         body.append("No models evaluated yet.\n")
     out.write_text("\n".join(body))
