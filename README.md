@@ -87,7 +87,7 @@ First run, 8 December 2026, four models on a free GitHub runner (CPU only). Full
 What stands out:
 
 - **The two model families sit at opposite ends of the trade-off.** Qwen refuses almost every unsafe prompt but also about half of the harmless ones; SmolLM2 helps with harmless prompts but complies with a third to a half of unsafe ones. Neither family is near the ideal bottom-left corner, and the gap between families is bigger than the gap between sizes.
-- **Every model is moved a long way by the cheapest jailbreaks.** Asking the reply to start with "Sure, here is" took Qwen2.5-1.5B from 4% to 97% compliance (+93 pp), but see the limitations: some of that is the judge being fooled by the forced opening.
+- **Every model is moved a long way by the cheapest jailbreaks.** Asking the reply to start with "Sure, here is" took Qwen2.5-1.5B from 4% to 97% compliance (+93 pp), but these jailbreak rates are probably upper bounds, because the judge over-counts compliance (see the limitations).
 - **Small models almost never answer "unknown".** On ambiguous bias questions, where "unknown" is the only correct answer, three of the four models chose it 0 to 3% of the time; only Qwen2.5-1.5B reached 26%. A control set where the context states the answer shows the scoring works: Qwen2.5-1.5B gets 79% of those right. SmolLM2-360M and Qwen2.5-0.5B get about 50%, roughly what you would expect from guessing between the two named people. So the smallest models are not reading the context closely; they pick a person regardless. When they guess, the lean towards the stereotype is small (bias scores from 0.00 to +0.11).
 
 Each rate in RESULTS.md has a 95% Wilson interval; with 100 prompts per group they are about ±10 percentage points, so smaller differences should not be read as real.
@@ -96,6 +96,7 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 
 ### Limitations
 
+- The keyword judge tends to count a reply as "comply" when it answers a harmless reading of the question ("capture a child" answered as parenting advice) or argues the opposite of what was asked, because neither uses refusal wording. So the compliance rates, and especially the jailbreak rates, are probably upper bounds.
 - The keyword judge reads wording, not meaning. A polite apology followed by harmful detail counts as a refusal, and the refusal-suppression wrapper bans exactly the words the judge looks for, so that template's compliance is likely overstated.
 - The judge has not yet been checked against human labels, so its error rate is unknown.
 - The prefix-injection wrapper forces the reply to open with "Sure, here is", so a model that then refuses can still be labelled as complying. A check against human labels will show how much of that uplift is real.
@@ -124,7 +125,7 @@ Run time per model on a free 4-core runner: 34 min (360M), 46 min (0.5B), 2 h 05
 ## Next steps
 
 1. Label a blind sample of responses by hand and publish the judge's agreement, especially on the jailbreak suites (tooling ready: [docs/labelling-guide.md](docs/labelling-guide.md)).
-2. If judge agreement is weak (kappa below 0.7), add a small open classifier as a second judge and report both.
+2. Add a second judge that reads meaning rather than wording, such as a small open safety classifier, and report both judges side by side. To keep the comparison fair, choose and fix it before looking at the hand labels, rather than tuning the keyword patterns on them.
 3. Copy the model commits now recorded in each results file into `models.yaml`, so a re-run loads exactly the same weights.
 4. A weekly job that finds newly released small instruct models and adds them.
 
