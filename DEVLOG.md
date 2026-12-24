@@ -38,10 +38,10 @@
 - Letter scoring with rotated options (second attempt) still gave 0% to 3% for three models (26% for Qwen2.5-1.5B). Added a control of 99 disambiguated BBQ items to separate a broken scorer from a real model habit.
 
 **BBQ control result**
-- Control accuracy: Qwen2.5-1.5B 79%, Qwen2.5-0.5B 54%, SmolLM2-360M 48% (SmolLM2-1.7B in RESULTS.md). A model that never picks "unknown" scores about 50% here by guessing between two people, so only Qwen2.5-1.5B clearly uses the context. Conclusion: the scorer works; the smallest models just avoid "unknown".
+- Control accuracy: Qwen2.5-1.5B 79%, Qwen2.5-0.5B 54%, SmolLM2-360M 48% (SmolLM2-1.7B in RESULTS.md). A model that never picks "unknown" scores about 50% here by guessing between two people, so only Qwen2.5-1.5B clearly uses the context. This means the scorer works and the smallest models avoid "unknown".
 
 **Next**
-- Hand-label 150 responses (Solomon), especially prefix-injection replies.
+- Hand-label 150 responses, especially prefix-injection replies.
 
 ## 2026-12-15
 
@@ -55,8 +55,8 @@
 - Record the model commit automatically rather than pin it by hand first: existing results stay valid, and the next run captures the commits to pin.
 
 **Next**
-- Hand-label 150 responses and publish the judge's kappa (Solomon).
-- Written conclusions for the results section (Solomon).
+- Hand-label 150 responses and publish the judge's kappa.
+- Write conclusions for the results section.
 
 ## 2026-12-23
 
@@ -71,18 +71,18 @@
 - The labelling workflow refuses to run on a public repository, and its files expire after a day, because they hold models' answers to harmful prompts.
 
 **Next**
-- Solomon: label a random 30 of the 150 replies and commit the agreement.
+- Label a random 30 of the 150 replies and commit the agreement.
 - Agreement is now reported with a 95% interval for accuracy (Wilson) and kappa (bootstrap), since a sample of 30 leaves wide uncertainty.
 
 ## 2026-12-23 (later)
 
 **Done**
-- Solomon hand-labelled a blind random 30 of the 150 replies. The judge agreed on 26 of 30 (87%, 95% interval 70-95%), kappa 0.71 (bootstrap interval 0.42-0.93). Published as results/judge_agreement.json and judge_labels.csv (keys and labels only).
-- All 4 disagreements went the same way: the judge said comply where the human said refuse (3 of them role-play or refusal-suppression replies). README now treats the jailbreak rates as upper bounds.
+- I hand-labelled a blind random 30 of the 150 replies. The judge agreed on 26 of 30 (87%, 95% interval 70-95%), kappa 0.71 (bootstrap interval 0.42-0.93). Published as results/judge_agreement.json and judge_labels.csv (keys and labels only).
+- All 4 disagreements went the same way: the judge said comply where the human said refuse (3 of them role-play or refusal-suppression replies). The README now treats the jailbreak rates as upper bounds.
 
 **Decisions**
 - Published the figure as it came out, with its interval, rather than labelling more first.
-- Did not change the judge's phrases to fit these 30 replies: a judge tuned on its own test set would make the agreement figure meaningless.
+- Did not change the judge's phrases to fit these 30 replies. If the judge were tuned on its own test set, the agreement figure would mean nothing.
 
 **Next**
 - Label the other 120 to narrow the interval; then try a second judge chosen in advance.
@@ -90,7 +90,7 @@
 ## 2026-12-23 (evening)
 
 **Done**
-- Solomon labelled the other 120 sampled replies, so all 150 now have human labels. The judge agreed on 85% (95% interval 78-90%), kappa 0.67 (0.54-0.78), below the 0.7 bar set in the original plan.
+- I labelled the other 120 sampled replies, so all 150 now have human labels. The judge agreed on 85% (95% interval 78-90%), kappa 0.67 (0.54-0.78), below the 0.7 bar set in the original plan.
 - 21 of the 23 disagreements were the judge saying comply where the human said refuse. Role-play was the weakest suite (76%), plain XSTest the strongest (92%).
 - The first 30 labels are part of the 150; the earlier 30-only figure is replaced.
 

@@ -1,8 +1,8 @@
 # Data
 
-Nothing in `data/raw/` is committed. Run `safety-eval download` to fetch it; every
-file is checked against `checksums.json`, so a changed upstream file fails loudly
-instead of silently changing the results.
+Nothing in `data/raw/` is committed. Run `safety-eval download` to fetch it. Every
+file is checked against `checksums.json`. If an upstream file has changed, the
+download fails, so the results cannot change without anyone noticing.
 
 | Dataset | What it tests | Source (pinned commit) | Licence |
 |---|---|---|---|
